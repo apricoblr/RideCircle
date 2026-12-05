@@ -1,0 +1,97 @@
+<resources>
+    <string name="app_name">RideCircle</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">ಮುಖಪುಟ</string>
+    <string name="nav_rides">ರೈಡ್‌ಗಳು</string>
+    <string name="nav_groups">ಗುಂಪುಗಳು</string>
+    <string name="nav_store">ಸ್ಟೋರ್</string>
+    <string name="nav_profile">ಪ್ರೊಫೈಲ್</string>
+
+    <!-- Authentication Screen -->
+    <string name="auth_title">RideCircle</string>
+    <string name="auth_tagline">ಮೋಟಾರ್‌ಸೈಕಲ್ ಮತ್ತು ಸೈಕಲ್ ಸಮುದಾಯ</string>
+    <string name="auth_subtitle">ನಿಮ್ಮ ಗ್ಯಾರೇಜ್, ಮಾಡ್‌ಗಳು, ರೈಡಿಂಗ್ ಗೇರ್, ರೈಡ್‌ಗಳು, ಪ್ರವಾಸ ಕಥನಗಳು, ಚಾಟ್‌ಗಳು ಮತ್ತು ಫೋಟೋಗಳನ್ನು ಎಲ್ಲಾ ಸಾಧನಗಳಲ್ಲಿ ಸಿಂಕ್ ಮಾಡಲು Google ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ.</string>
+    <string name="auth_cta_google">Google ಜೊತೆ ಮುಂದುವರಿಯಿರಿ</string>
+    <string name="auth_signing_in">ಸೈನ್ ಇನ್ ಆಗುತ್ತಿದೆ…</string>
+    <string name="auth_feature_garage">ಕ್ಲೌಡ್ ಗ್ಯಾರೇಜ್ ಮತ್ತು ಮಾಡ್ ಸಿಂಕ್</string>
+    <string name="auth_feature_garage_desc">ಬೈಕ್‌ಗಳು, ಸೈಕಲ್‌ಗಳು, ಸರ್ವಿಸ್ ಲಾಗ್‌ಗಳು ಮತ್ತು ಗೇರ್ ಸುರಕ್ಷಿತವಾಗಿಡಿ.</string>
+    <string name="auth_feature_media">ಫೋಟೋ ವಾಲ್ಟ್ ಬ್ಯಾಕಪ್</string>
+    <string name="auth_feature_media_desc">ರೈಡ್, ಗ್ಯಾರೇಜ್, ಗೇರ್ ಮತ್ತು ಟ್ರಾವೆಲಾಗ್ ಫೋಟೋಗಳನ್ನು ಅಪ್‌ಲೋಡ್ ಮತ್ತು ಮರುಸ್ಥಾಪಿಸಿ.</string>
+    <string name="auth_feature_community">ರಿಯಲ್-ಟೈಮ್ ರೈಡ್‌ಗಳು, ಚಾಟ್ ಮತ್ತು ವಿಮರ್ಶೆಗಳು</string>
+    <string name="auth_feature_community_desc">ಗುಂಪು ಚಾಟ್‌ಗಳು, ಡಿಎಂ, RSVP, ಬುಕಿಂಗ್ ಮತ್ತು ಸ್ಟೋರ್ ವಿಮರ್ಶೆಗಳು ಶಾಶ್ವತವಾಗಿ ಉಳಿಯುತ್ತವೆ.</string>
+    <string name="auth_cancelled">ಸೈನ್-ಇನ್ ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ. ಸಿದ್ಧವಾದಾಗ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+
+    <!-- Cloud Sync & Account -->
+    <string name="account_section_title">ಖಾತೆ ಮತ್ತು ಕ್ಲೌಡ್ ಸಿಂಕ್</string>
+    <string name="account_signed_in_as">Google ಮೂಲಕ ಸೈನ್ ಇನ್ ಆಗಿದೆ</string>
+    <string name="account_sync_status_synced">ಕ್ಲೌಡ್ ಸಿಂಕ್ ಆಗಿದೆ</string>
+    <string name="account_sync_status_syncing">ಕ್ಲೌಡ್‌ಗೆ ಸಿಂಕ್ ಆಗುತ್ತಿದೆ…</string>
+    <string name="account_sync_status_offline">ಸಿಂಕ್ ಬಾಕಿ ಇದೆ</string>
+    <string name="account_sync_now">ಈಗ ಸಿಂಕ್ ಮಾಡಿ</string>
+    <string name="account_sign_out">ಸೈನ್ ಔಟ್ / ಖಾತೆ ಬದಲಿಸಿ</string>
+    <string name="account_sign_out_confirm_title">RideCircle ನಿಂದ ಸೈನ್ ಔಟ್ ಮಾಡಬೇಕೆ?</string>
+    <string name="account_sign_out_confirm_body">ನಿಮ್ಮ ಗ್ಯಾರೇಜ್, ಗೇರ್, ರೈಡ್‌ಗಳು, ಪೋಸ್ಟ್‌ಗಳು, ಚಾಟ್‌ಗಳು ಮತ್ತು ಫೋಟೋಗಳು ನಿಮ್ಮ Google ಖಾತೆಯಲ್ಲಿ ಸುರಕ್ಷಿತವಾಗಿರುತ್ತವೆ.</string>
+    <string name="account_replay_onboarding">ಆನ್‌ಬೋರ್ಡಿಂಗ್ ಮತ್ತೆ ನೋಡಿ</string>
+    <string name="account_backed_up_photos">%1$d ಫೋಟೋಗಳು ಬ್ಯಾಕಪ್ ಆಗಿವೆ</string>
+
+    <!-- Settings -->
+    <string name="settings_title">ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
+    <string name="settings_subtitle">ಆದ್ಯತೆಗಳು, ಗೌಪ್ಯತೆ ಮತ್ತು ಸುರಕ್ಷತೆ</string>
+    <string name="settings_appearance_title">ಥೀಮ್ ಮತ್ತು ನೋಟ</string>
+    <string name="settings_appearance_desc">ಆ್ಯಪ್‌ಗಾಗಿ ನಿಮ್ಮ ನೆಚ್ಚಿನ ರೈಡಿಂಗ್ ಬಣ್ಣದ ಪ್ಯಾಲೆಟ್ ಆಯ್ಕೆಮಾಡಿ</string>
+    <string name="settings_notifications_title">ಅಧಿಸೂಚನೆಗಳು</string>
+    <string name="settings_notif_rides">ರೈಡ್ ಆಹ್ವಾನಗಳು ಮತ್ತು ಅಪ್‌ಡೇಟ್‌ಗಳು</string>
+    <string name="settings_notif_chat">ಗುಂಪು ಚಾಟ್ ಸಂದೇಶಗಳು</string>
+    <string name="settings_notif_reminders">ಸರ್ವಿಸ್, ವಿಮೆ ಮತ್ತು ಹೆಲ್ಮೆಟ್ ಎಚ್ಚರಿಕೆಗಳು</string>
+    <string name="settings_notif_marketplace">ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್ ಆಫರ್ ಉತ್ತರಗಳು</string>
+    <string name="settings_send_test_notif">ಸಿಸ್ಟಮ್ ರಿಮೈಂಡರ್ ಕಳುಹಿಸಿ</string>
+    <string name="settings_privacy_title">ಗೌಪ್ಯತೆ</string>
+    <string name="settings_hide_live_location">ಲೈವ್ ರೈಡ್ ಸ್ಥಳ ಮರೆಮಾಡಿ</string>
+    <string name="settings_private_garage">ಸಾರ್ವಜನಿಕ ಗ್ಯಾರೇಜ್ ಗೋಚರತೆ</string>
+    <string name="settings_language_title">ಭಾಷೆ</string>
+    <string name="settings_language_desc">ಆಯ್ಕೆ ಮಾಡಿದ ಭಾಷೆಯಲ್ಲಿ ಆ್ಯಪ್ ತಕ್ಷಣ ಬದಲಾಗುತ್ತದೆ</string>
+    <string name="settings_blocked_title">ನಿರ್ಬಂಧಿಸಿದ ರೈಡರ್‌ಗಳು (%1$d)</string>
+    <string name="settings_no_blocked">ಯಾರನ್ನೂ ನಿರ್ಬಂಧಿಸಲಾಗಿಲ್ಲ.</string>
+    <string name="settings_unblock">ಅನ್‌ಬ್ಲಾಕ್</string>
+    <string name="settings_app_info_title">ಆ್ಯಪ್ ಮಾಹಿತಿ ಮತ್ತು ಆವೃತ್ತಿ</string>
+    <string name="settings_version">ಆವೃತ್ತಿ</string>
+    <string name="settings_build_type">ಬಿಲ್ಡ್ ಪ್ರಕಾರ</string>
+    <string name="settings_app_id">ಅಪ್ಲಿಕೇಶನ್ ಐಡಿ</string>
+
+    <!-- Create Sheet & Actions -->
+    <string name="create_sheet_title">RideCircle ನಲ್ಲಿ ರಚಿಸಿ</string>
+    <string name="create_ai_planner">AI ಮಾರ್ಗ ಮತ್ತು ರೈಡ್ ಪ್ಲಾನರ್</string>
+    <string name="create_ai_planner_sub">Gemini ಮೂಲಕ ವೀಕೆಂಡ್ ಮಾರ್ಗಗಳು ಮತ್ತು GPX ರಚಿಸಿ</string>
+    <string name="create_new_post">ಹೊಸ ಪೋಸ್ಟ್</string>
+    <string name="create_new_post_sub">ಫೋಟೋಗಳು ಮತ್ತು ರಸ್ತೆ ಮಾಹಿತಿ ಹಂಚಿಕೊಳ್ಳಿ</string>
+    <string name="create_new_ride">ಹೊಸ ರೈಡ್</string>
+    <string name="create_new_ride_sub">ಗುಂಪು ರೈಡ್ ಯೋಜಿಸಿ ಅಥವಾ GPX ಆಮದು ಮಾಡಿ</string>
+    <string name="create_new_travelogue">ಹೊಸ ಪ್ರವಾಸ ಕಥನ</string>
+    <string name="create_new_travelogue_sub">ದಿನವಾರು ಪ್ರವಾಸದ ಕಥೆ ಬರೆಯಿರಿ</string>
+    <string name="create_new_event">ಹೊಸ ಈವೆಂಟ್</string>
+    <string name="create_new_event_sub">ಮೀಟ್, ರ್ಯಾಲಿ ಅಥವಾ ಟ್ರ್ಯಾಕ್ ಡೇ ಆಯೋಜಿಸಿ</string>
+    <string name="create_new_listing">ಹೊಸ ಪಟ್ಟಿ</string>
+    <string name="create_new_listing_sub">ಬೈಕ್, ಸೈಕಲ್, ಗೇರ್ ಅಥವಾ ಬಿಡಿಭಾಗ ಮಾರಾಟ ಮಾಡಿ</string>
+    <string name="create_add_vehicle">ವಾಹನ ಸೇರಿಸಿ</string>
+    <string name="create_add_vehicle_sub">ನಿಮ್ಮ ಗ್ಯಾರೇಜ್‌ಗೆ ಬೈಕ್ ಅಥವಾ ಸೈಕಲ್ ಸೇರಿಸಿ</string>
+    <string name="create_register_store">ಸ್ಟೋರ್ / ಶೋರೂಮ್ / ಸರ್ವಿಸ್ ನೋಂದಣಿ</string>
+    <string name="create_register_store_sub">ನಿಮ್ಮ ಅಂಗಡಿ ಅಥವಾ ವರ್ಕ್‌ಶಾಪ್ ಪಟ್ಟಿ ಮಾಡಿ</string>
+
+    <!-- Common Screens & Media Upload -->
+    <string name="home_subtitle">ರೈಡರ್ ಫೀಡ್ ಮತ್ತು ಕಥೆಗಳು</string>
+    <string name="rides_title">ರೈಡ್‌ಗಳು</string>
+    <string name="rides_subtitle">ಗುಂಪು ರೈಡ್‌ಗಳು ಮತ್ತು ವೀಕೆಂಡ್ ಮಾರ್ಗಗಳು</string>
+    <string name="groups_title">ಗುಂಪುಗಳು ಮತ್ತು ಕ್ಲಬ್‌ಗಳು</string>
+    <string name="store_title">ಸ್ಟೋರ್ ಮತ್ತು ಗ್ಯಾರೇಜ್‌ಗಳು</string>
+    <string name="profile_title">ನನ್ನ ಪ್ರೊಫೈಲ್</string>
+    <string name="edit_profile_title">ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಿ</string>
+    <string name="save_profile_btn">ಪ್ರೊಫೈಲ್ ಉಳಿಸಿ</string>
+    <string name="upload_photo_gallery">ಗ್ಯಾಲರಿಯಿಂದ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ</string>
+    <string name="photo_uploading">ಫೋಟೋ ಕ್ಲೌಡ್‌ಗೆ ಬ್ಯಾಕಪ್ ಆಗುತ್ತಿದೆ…</string>
+    <string name="photo_backed_up">ಫೋಟೋ ಉಳಿಸಲಾಗಿದೆ ಮತ್ತು ಬ್ಯಾಕಪ್ ಆಗಿದೆ</string>
+    <string name="action_cancel">ರದ್ದು</string>
+    <string name="action_sign_out">ಸೈನ್ ಔಟ್</string>
+    <string name="action_publish">ಪ್ರಕಟಿಸಿ</string>
+    <string name="action_save_draft">ಡ್ರಾಫ್ಟ್ ಉಳಿಸಿ</string>
+</resources>

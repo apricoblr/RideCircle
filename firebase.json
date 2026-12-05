@@ -1,0 +1,12 @@
+{
+  "firestore": {
+    "database": "ai-studio-android-ridecirc-ce445935-1b63-45c7-a815-7223c90bfe96",
+    "rules": "firestore.rules"
+  },
+  "emulators": {
+    "firestore": {
+      "host": "127.0.0.1",
+      "port": 8085
+    }
+  }
+}

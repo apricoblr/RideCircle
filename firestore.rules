@@ -1,0 +1,1268 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // Core Auth, RBAC & Primitive Helpers
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Super Admin is ALWAYS the verified Google account aprico.blr@gmail.com (case-insensitive).
+    // Requires email_verified == true to prevent email spoofing.
+    function isSuperAdmin() {
+      return isAuthenticated() &&
+        ('email_verified' in request.auth.token) &&
+        request.auth.token.email_verified == true &&
+        ('email' in request.auth.token) &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'aprico.blr@gmail.com';
+    }
+
+    // Active delegated admin or moderator registered in /admins/{uid} by Super Admin.
+    function isDelegatedAdmin() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+    }
+
+    function isAdmin() {
+      return isSuperAdmin() || isDelegatedAdmin();
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() > 0 && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalList(data, field, maxLen) {
+      return !(field in data) || (data[field] is list && data[field].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isOptionalNonNegInt(data, field) {
+      return !(field in data) || (data[field] is int && data[field] >= 0);
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    function isValidModerationStatus(val) {
+      return val in ['APPROVED', 'PUBLISHED', 'PENDING', 'HIDDEN', 'REJECTED', 'SUSPENDED'];
+    }
+
+    function isValidModerationMeta(data) {
+      return isValidModerationStatus(data.moderationStatus) &&
+        isOptionalString(data, 'moderationNote', 500) &&
+        isOptionalString(data, 'moderatedBy', 160);
+    }
+
+    function isOptionalSocialLinks(data) {
+      return !('socialLinks' in data) || (
+        data.socialLinks is map &&
+        data.socialLinks.size() <= 10 &&
+        data.socialLinks.keys().hasOnly(['instagram', 'whatsapp', 'youtube', 'strava', 'facebook', 'x', 'telegram', 'maps', 'website'])
+      );
+    }
+
+    // ===============================================================
+    // Admin & Moderation Entity Validators
+    // ===============================================================
+    function isValidAdminMember(data, adminUid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'active', 'addedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'active', 'addedBy', 'updatedAt']) &&
+        data.uid == adminUid &&
+        isNonEmptyString(data.email, 160) &&
+        isNonEmptyString(data.displayName, 120) &&
+        data.role in ['SUPER_ADMIN', 'MODERATOR', 'CATALOG_MANAGER'] &&
+        data.active is bool &&
+        isNonEmptyString(data.addedBy, 160) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidApiKeyConfig(data, keyId) {
+      return data.keys().hasAll(['id', 'serviceName', 'provider', 'scope', 'enabled', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'serviceName', 'provider', 'scope', 'apiKey', 'enabled',
+          'dailyQuotaLimit', 'monthlyQuotaLimit', 'notes', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.id == keyId &&
+        isValidId(data.id) &&
+        isNonEmptyString(data.serviceName, 120) &&
+        data.provider in ['GOOGLE_PLACES', 'GOOGLE_MAPS', 'GEMINI_AI_LOGIC', 'WEATHER', 'MAPS_ROUTING', 'CUSTOM'] &&
+        data.scope in ['CLIENT_APP', 'ADMIN_ONLY'] &&
+        isOptionalString(data, 'apiKey', 512) &&
+        data.enabled is bool &&
+        isOptionalNonNegInt(data, 'dailyQuotaLimit') &&
+        isOptionalNonNegInt(data, 'monthlyQuotaLimit') &&
+        isOptionalString(data, 'notes', 500) &&
+        isNonEmptyString(data.updatedBy, 160) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidApiUsageLog(data, logId) {
+      return data.keys().hasAll(['id', 'keyId', 'provider', 'endpoint', 'userId', 'dateKey', 'monthKey', 'status', 'createdAt']) &&
+        data.keys().hasOnly([
+          'id', 'keyId', 'provider', 'endpoint', 'userId', 'userEmail',
+          'dateKey', 'monthKey', 'status', 'httpStatus', 'latencyMs',
+          'estimatedCostMicros', 'appVersion', 'createdAt'
+        ]) &&
+        data.id == logId &&
+        isValidId(data.id) &&
+        isNonEmptyString(data.keyId, 128) &&
+        data.provider in ['GOOGLE_PLACES', 'OPENSTREETMAP', 'GOOGLE_MAPS', 'GEMINI_AI_LOGIC', 'WEATHER', 'MAPS_ROUTING', 'CUSTOM'] &&
+        isNonEmptyString(data.endpoint, 120) &&
+        isNonEmptyString(data.userId, 128) &&
+        isOptionalString(data, 'userEmail', 160) &&
+        data.dateKey is string && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.monthKey is string && data.monthKey.matches('^\\d{4}-\\d{2}$') &&
+        data.status in ['SUCCESS', 'ERROR', 'FALLBACK', 'QUOTA_BLOCKED'] &&
+        (!('httpStatus' in data) || (data.httpStatus is int && data.httpStatus >= 0 && data.httpStatus <= 999)) &&
+        (!('latencyMs' in data) || (data.latencyMs is int && data.latencyMs >= 0 && data.latencyMs <= 120000)) &&
+        (!('estimatedCostMicros' in data) || (data.estimatedCostMicros is int && data.estimatedCostMicros >= 0 && data.estimatedCostMicros <= 100000000)) &&
+        isOptionalString(data, 'appVersion', 40) &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidSharedGroup(data) {
+      return data.keys().hasAll(['id', 'createdBy', 'name', 'type', 'privacy', 'city', 'moderationStatus', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'createdBy', 'name', 'type', 'privacy', 'city', 'memberCount',
+          'coverImage', 'description', 'rules', 'adminIds', 'roadCaptainIds',
+          'sweeperIds', 'memberIds', 'pendingRequestRiderIds', 'isFeatured', 'socialLinks',
+          'moderationStatus', 'moderationNote', 'moderatedBy', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isNonEmptyString(data.createdBy, 128) &&
+        isNonEmptyString(data.name, 140) &&
+        data.type in ['BIKE', 'BICYCLE', 'MIXED'] &&
+        data.privacy in ['PUBLIC', 'PRIVATE'] &&
+        isNonEmptyString(data.city, 80) &&
+        isOptionalNonNegInt(data, 'memberCount') &&
+        isOptionalString(data, 'coverImage', 600) &&
+        isOptionalString(data, 'description', 1200) &&
+        isOptionalList(data, 'rules', 30) &&
+        isOptionalList(data, 'adminIds', 50) &&
+        isOptionalList(data, 'roadCaptainIds', 50) &&
+        isOptionalList(data, 'sweeperIds', 50) &&
+        isOptionalList(data, 'memberIds', 500) &&
+        isOptionalList(data, 'pendingRequestRiderIds', 200) &&
+        isOptionalBool(data, 'isFeatured') &&
+        isOptionalSocialLinks(data) &&
+        isValidModerationMeta(data) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSharedRide(data) {
+      return data.keys().hasAll(['id', 'createdBy', 'title', 'moderationStatus', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'createdBy', 'groupId', 'organiserId', 'title', 'route', 'dateLabel',
+          'timeLabel', 'meetingPoint', 'distanceKm', 'difficulty', 'ridingStyle',
+          'costEstimateInr', 'spotsLeft', 'status', 'durationLabel', 'coverImage',
+          'waypoints', 'participants', 'checklist', 'moderationStatus', 'moderationNote', 'moderatedBy', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isNonEmptyString(data.createdBy, 128) &&
+        isOptionalString(data, 'groupId', 80) &&
+        isOptionalString(data, 'organiserId', 128) &&
+        isNonEmptyString(data.title, 180) &&
+        isOptionalString(data, 'route', 240) &&
+        isOptionalString(data, 'dateLabel', 60) &&
+        isOptionalString(data, 'timeLabel', 40) &&
+        isOptionalString(data, 'meetingPoint', 160) &&
+        isOptionalNonNegInt(data, 'distanceKm') &&
+        isOptionalString(data, 'difficulty', 40) &&
+        isOptionalString(data, 'ridingStyle', 80) &&
+        isOptionalNonNegInt(data, 'costEstimateInr') &&
+        isOptionalNonNegInt(data, 'spotsLeft') &&
+        isOptionalString(data, 'status', 30) &&
+        isOptionalString(data, 'durationLabel', 40) &&
+        isOptionalString(data, 'coverImage', 600) &&
+        isOptionalList(data, 'waypoints', 40) &&
+        isOptionalList(data, 'participants', 300) &&
+        isOptionalList(data, 'checklist', 40) &&
+        isValidModerationMeta(data) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSharedEvent(data) {
+      return data.keys().hasAll(['id', 'createdBy', 'title', 'city', 'moderationStatus', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'createdBy', 'organiserId', 'title', 'type', 'dateLabel', 'timeLabel',
+          'city', 'venue', 'entryFeeInr', 'capacity', 'description', 'coverImage', 'photos',
+          'highlights', 'attendeeIds', 'socialLinks', 'moderationStatus', 'moderationNote', 'moderatedBy', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isNonEmptyString(data.createdBy, 128) &&
+        isOptionalString(data, 'organiserId', 128) &&
+        isNonEmptyString(data.title, 180) &&
+        isOptionalString(data, 'type', 60) &&
+        isOptionalString(data, 'dateLabel', 60) &&
+        isOptionalString(data, 'timeLabel', 40) &&
+        isNonEmptyString(data.city, 80) &&
+        isOptionalString(data, 'venue', 200) &&
+        isOptionalNonNegInt(data, 'entryFeeInr') &&
+        isOptionalNonNegInt(data, 'capacity') &&
+        isOptionalString(data, 'description', 1500) &&
+        isOptionalString(data, 'coverImage', 600) &&
+        isOptionalList(data, 'photos', 10) &&
+        isOptionalList(data, 'highlights', 30) &&
+        isOptionalList(data, 'attendeeIds', 500) &&
+        isOptionalSocialLinks(data) &&
+        isValidModerationMeta(data) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSharedPost(data) {
+      return data.keys().hasAll(['id', 'userId', 'caption', 'imageUrl', 'moderationStatus', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'groupId', 'caption', 'location', 'imageUrl', 'createdAtLabel',
+          'likesCount', 'comments', 'travelogueId', 'linkedRoute', 'linkedLabel',
+          'isPinned', 'moderationStatus', 'moderationNote', 'moderatedBy', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isNonEmptyString(data.userId, 128) &&
+        isOptionalString(data, 'groupId', 80) &&
+        isNonEmptyString(data.caption, 2000) &&
+        isOptionalString(data, 'location', 140) &&
+        isNonEmptyString(data.imageUrl, 600) &&
+        isOptionalString(data, 'createdAtLabel', 60) &&
+        isOptionalNonNegInt(data, 'likesCount') &&
+        isOptionalList(data, 'comments', 150) &&
+        isOptionalString(data, 'travelogueId', 80) &&
+        isOptionalString(data, 'linkedRoute', 160) &&
+        isOptionalString(data, 'linkedLabel', 160) &&
+        isOptionalBool(data, 'isPinned') &&
+        isValidModerationMeta(data) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isAutoApprovedShowcasePostData(data) {
+      return ('linkedRoute' in data) && data.linkedRoute is string && (
+        data.linkedRoute == 'gear' ||
+        data.linkedRoute.matches('^(gear_post_detail|gear_detail|accessory_detail|accessory_post_detail|vehicle_detail|vehicle_post_detail)/.*$')
+      );
+    }
+
+    function isApprovedEventPostData(data) {
+      return ('linkedRoute' in data) && data.linkedRoute is string &&
+        data.linkedRoute.matches('^event_detail/[a-zA-Z0-9_\\-]+$') &&
+        exists(/databases/$(database)/documents/events/$(data.linkedRoute.split('/')[1])) &&
+        get(/databases/$(database)/documents/events/$(data.linkedRoute.split('/')[1])).data.moderationStatus in ['APPROVED', 'PUBLISHED'];
+    }
+
+    function isValidSharedTravelogue(data) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'days', 'moderationStatus', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'rideId', 'title', 'coverImage', 'routeSummary', 'totalKm',
+          'days', 'likesCount', 'isDraft', 'isFeatured', 'createdAtLabel',
+          'moderationStatus', 'moderationNote', 'moderatedBy', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isNonEmptyString(data.userId, 128) &&
+        isOptionalString(data, 'rideId', 80) &&
+        isNonEmptyString(data.title, 200) &&
+        isOptionalString(data, 'coverImage', 600) &&
+        isOptionalString(data, 'routeSummary', 300) &&
+        isOptionalNonNegInt(data, 'totalKm') &&
+        data.days is list && data.days.size() > 0 && data.days.size() <= 40 &&
+        isOptionalNonNegInt(data, 'likesCount') &&
+        isOptionalBool(data, 'isDraft') &&
+        isOptionalBool(data, 'isFeatured') &&
+        isOptionalString(data, 'createdAtLabel', 60) &&
+        isValidModerationMeta(data) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSharedListing(data) {
+      return data.keys().hasAll(['id', 'sellerId', 'title', 'category', 'priceInr', 'city', 'status', 'moderationStatus', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'sellerId', 'title', 'category', 'priceInr', 'negotiable', 'city',
+          'condition', 'description', 'photos', 'status',
+          'moderationStatus', 'moderationNote', 'moderatedBy', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isNonEmptyString(data.sellerId, 128) &&
+        isNonEmptyString(data.title, 180) &&
+        isNonEmptyString(data.category, 60) &&
+        data.priceInr is int && data.priceInr >= 0 &&
+        isOptionalBool(data, 'negotiable') &&
+        isNonEmptyString(data.city, 80) &&
+        isOptionalString(data, 'condition', 60) &&
+        isOptionalString(data, 'description', 1500) &&
+        isOptionalList(data, 'photos', 15) &&
+        data.status in ['AVAILABLE', 'SOLD'] &&
+        isValidModerationMeta(data) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSharedPartner(data) {
+      return data.keys().hasAll(['id', 'createdBy', 'name', 'type', 'city', 'moderationStatus', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'createdBy', 'ownerUserId', 'name', 'storeName', 'businessName', 'title',
+          'type', 'category', 'roles', 'tagline', 'state', 'city', 'pincode', 'address',
+          'phone', 'email', 'websiteUrl', 'brands', 'services', 'hours',
+          'latitude', 'longitude',
+          'isOpenNow', 'isOnlineStore', 'testRidesAvailable', 'financeAvailable',
+          'isVerifiedPartner', 'isPublished', 'status', 'rating', 'reviewCount', 'distanceKm', 'photoUrl',
+          'products', 'showroomUnits', 'serviceMenu', 'reviews', 'socialLinks',
+          'moderationStatus', 'moderationNote', 'moderatedBy', 'publishedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isNonEmptyString(data.createdBy, 128) &&
+        isNonEmptyString(data.name, 160) &&
+        isNonEmptyString(data.type, 50) &&
+        isNonEmptyString(data.city, 80) &&
+        isOptionalBool(data, 'isVerifiedPartner') &&
+        isOptionalBool(data, 'isPublished') &&
+        isOptionalString(data, 'status', 40) &&
+        isOptionalList(data, 'products', 120) &&
+        isOptionalList(data, 'showroomUnits', 80) &&
+        isOptionalList(data, 'serviceMenu', 80) &&
+        isOptionalList(data, 'reviews', 200) &&
+        isOptionalSocialLinks(data) &&
+        isValidModerationMeta(data) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSharedClubMerch(data) {
+      return data.keys().hasAll(['id', 'groupId', 'createdBy', 'name', 'priceInr', 'stockLeft', 'moderationStatus', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'groupId', 'createdBy', 'name', 'category', 'availability', 'priceInr',
+          'sizes', 'stockLeft', 'photoUrl', 'description', 'eligibilityNote',
+          'moderationStatus', 'moderationNote', 'moderatedBy', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.groupId) &&
+        isNonEmptyString(data.createdBy, 128) &&
+        isNonEmptyString(data.name, 140) &&
+        isOptionalString(data, 'category', 50) &&
+        isOptionalString(data, 'availability', 50) &&
+        data.priceInr is int && data.priceInr >= 0 &&
+        isOptionalList(data, 'sizes', 20) &&
+        data.stockLeft is int && data.stockLeft >= 0 &&
+        isOptionalString(data, 'photoUrl', 600) &&
+        isOptionalString(data, 'description', 600) &&
+        isOptionalString(data, 'eligibilityNote', 200) &&
+        isValidModerationMeta(data) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMasterCatalog(data) {
+      return data.keys().hasAll(['id', 'catalogType', 'title', 'entries', 'isActive', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'catalogType', 'title', 'entries', 'storePresets', 'metadata', 'version', 'isActive', 'updatedBy', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.catalogType in ['VEHICLE', 'GEAR', 'ACCESSORY', 'CITY'] &&
+        isNonEmptyString(data.title, 140) &&
+        data.entries is list && data.entries.size() <= 500 &&
+        isOptionalList(data, 'storePresets', 100) &&
+        (!('metadata' in data) || data.metadata is map) &&
+        isOptionalNonNegInt(data, 'version') &&
+        data.isActive is bool &&
+        isNonEmptyString(data.updatedBy, 160) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidModerationReport(data) {
+      return data.keys().hasAll(['id', 'reporterId', 'targetType', 'targetId', 'reason', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'reporterId', 'targetType', 'targetId', 'reason', 'details',
+          'status', 'resolutionNote', 'resolvedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isNonEmptyString(data.reporterId, 128) &&
+        data.targetType in ['USER', 'POST', 'GROUP', 'RIDE', 'EVENT', 'LISTING', 'PARTNER', 'REVIEW', 'TRAVELOGUE'] &&
+        isNonEmptyString(data.targetId, 128) &&
+        isNonEmptyString(data.reason, 200) &&
+        isOptionalString(data, 'details', 1200) &&
+        data.status in ['OPEN', 'IN_REVIEW', 'RESOLVED', 'DISMISSED'] &&
+        isOptionalString(data, 'resolutionNote', 500) &&
+        isOptionalString(data, 'resolvedBy', 160) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAdminAnnouncement(data) {
+      return data.keys().hasAll(['id', 'title', 'body', 'severity', 'isActive', 'createdBy', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'title', 'body', 'targetCity', 'severity', 'isActive', 'createdBy', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isNonEmptyString(data.title, 160) &&
+        isNonEmptyString(data.body, 1000) &&
+        isOptionalString(data, 'targetCity', 80) &&
+        data.severity in ['INFO', 'ADVISORY', 'ALERT'] &&
+        data.isActive is bool &&
+        isNonEmptyString(data.createdBy, 160) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAdminAuditLog(data) {
+      return data.keys().hasAll(['id', 'adminUid', 'adminEmail', 'action', 'targetCollection', 'targetId', 'summary', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'adminUid', 'adminEmail', 'action', 'targetCollection', 'targetId', 'summary', 'reason', 'createdAt']) &&
+        isValidId(data.id) &&
+        isNonEmptyString(data.adminUid, 128) &&
+        isNonEmptyString(data.adminEmail, 160) &&
+        data.action in ['CREATE', 'UPDATE', 'DELETE', 'APPROVE', 'DISAPPROVE', 'SUSPEND', 'BAN_USER', 'UNBAN_USER', 'RESOLVE_REPORT', 'MANAGE_ADMIN'] &&
+        isNonEmptyString(data.targetCollection, 80) &&
+        isNonEmptyString(data.targetId, 128) &&
+        isNonEmptyString(data.summary, 300) &&
+        isOptionalString(data, 'reason', 500) &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    // ===============================================================
+    // Owner-Isolated Domain Validators
+    // ===============================================================
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['userId', 'displayName', 'language', 'themePresetId', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'userId', 'displayName', 'email', 'photoUrl', 'city', 'bio', 'riderStyle',
+          'bloodGroup', 'emergencyContact', 'allergies', 'medicalNotes', 'crashDetectionEnabled',
+          'iceContacts', 'hideLiveLocation', 'privateGarage', 'hasCompletedOnboarding',
+          'language', 'themePresetId', 'pushRides', 'pushGroupChat', 'pushReminders',
+          'pushMarketplace', 'blockedUserIds', 'followedRiderIds', 'joinedGroupIds',
+          'savedStoreIds', 'savedPostIds', 'savedListingIds', 'likedPostIds',
+          'socialLinks', 'showSocialLinks', 'showDemoData',
+          'accountStatus', 'moderationNote', 'updatedAt'
+        ]) &&
+        data.userId == userId &&
+        isNonEmptyString(data.displayName, 120) &&
+        isOptionalString(data, 'email', 160) &&
+        isOptionalString(data, 'photoUrl', 600) &&
+        isOptionalString(data, 'city', 80) &&
+        isOptionalString(data, 'bio', 500) &&
+        isOptionalString(data, 'riderStyle', 80) &&
+        isOptionalString(data, 'bloodGroup', 20) &&
+        isOptionalString(data, 'emergencyContact', 50) &&
+        isOptionalString(data, 'allergies', 250) &&
+        isOptionalString(data, 'medicalNotes', 500) &&
+        isOptionalBool(data, 'crashDetectionEnabled') &&
+        isOptionalList(data, 'iceContacts', 15) &&
+        isOptionalBool(data, 'hideLiveLocation') &&
+        isOptionalBool(data, 'privateGarage') &&
+        isOptionalBool(data, 'hasCompletedOnboarding') &&
+        isNonEmptyString(data.language, 40) &&
+        isNonEmptyString(data.themePresetId, 40) &&
+        isOptionalBool(data, 'pushRides') &&
+        isOptionalBool(data, 'pushGroupChat') &&
+        isOptionalBool(data, 'pushReminders') &&
+        isOptionalBool(data, 'pushMarketplace') &&
+        isOptionalList(data, 'blockedUserIds', 200) &&
+        isOptionalList(data, 'followedRiderIds', 300) &&
+        isOptionalList(data, 'joinedGroupIds', 200) &&
+        isOptionalList(data, 'savedStoreIds', 200) &&
+        isOptionalList(data, 'savedPostIds', 300) &&
+        isOptionalList(data, 'savedListingIds', 200) &&
+        isOptionalList(data, 'likedPostIds', 500) &&
+        isOptionalSocialLinks(data) &&
+        isOptionalBool(data, 'showSocialLinks') &&
+        isOptionalBool(data, 'showDemoData') &&
+        (!('accountStatus' in data) || data.accountStatus in ['ACTIVE', 'WARNED', 'SUSPENDED', 'BANNED']) &&
+        isOptionalString(data, 'moderationNote', 500) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPublicProfile(data, userId) {
+      return data.keys().hasAll(['userId', 'displayName', 'city', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'userId', 'displayName', 'city', 'avatarInitials', 'photoUrl', 'bio',
+          'vehicleSummary', 'riderStyle', 'socialLinks', 'showSocialLinks',
+          'privateGarage', 'totalKm', 'ridesCount', 'updatedAt'
+        ]) &&
+        data.userId == userId &&
+        isNonEmptyString(data.displayName, 120) &&
+        isNonEmptyString(data.city, 80) &&
+        isOptionalString(data, 'avatarInitials', 6) &&
+        isOptionalString(data, 'photoUrl', 600) &&
+        isOptionalString(data, 'bio', 500) &&
+        isOptionalString(data, 'vehicleSummary', 160) &&
+        isOptionalString(data, 'riderStyle', 80) &&
+        isOptionalSocialLinks(data) &&
+        isOptionalBool(data, 'showSocialLinks') &&
+        isOptionalBool(data, 'privateGarage') &&
+        isOptionalNonNegInt(data, 'totalKm') &&
+        isOptionalNonNegInt(data, 'ridesCount') &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSharedChatRoom(data) {
+      return data.keys().hasAll(['id', 'roomType', 'targetId', 'participantIds', 'messages', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'roomType', 'title', 'targetId', 'participantIds', 'messages',
+          'lastMessageText', 'lastSenderId', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.roomType in ['DM', 'GROUP', 'RIDE', 'LISTING'] &&
+        isOptionalString(data, 'title', 160) &&
+        isNonEmptyString(data.targetId, 128) &&
+        data.participantIds is list && data.participantIds.size() > 0 && data.participantIds.size() <= 200 &&
+        data.messages is list && data.messages.size() <= 200 &&
+        isOptionalString(data, 'lastMessageText', 500) &&
+        isOptionalString(data, 'lastSenderId', 128) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLiveRideLocation(data, rideId, userId) {
+      return data.keys().hasAll(['userId', 'rideId', 'riderName', 'latitude', 'longitude', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'userId', 'rideId', 'riderName', 'avatarInitials', 'latitude', 'longitude',
+          'speedKmh', 'status', 'updatedAt'
+        ]) &&
+        data.userId == userId &&
+        data.rideId == rideId &&
+        isNonEmptyString(data.riderName, 120) &&
+        isOptionalString(data, 'avatarInitials', 6) &&
+        data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+        data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+        (!('speedKmh' in data) || (data.speedKmh is int && data.speedKmh >= 0 && data.speedKmh <= 350)) &&
+        (!('status' in data) || data.status in ['RIDING', 'STOPPED', 'FALLING_BEHIND', 'SOS']) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSharedPartnerBooking(data) {
+      return data.keys().hasAll(['id', 'kind', 'customerUid', 'customerName', 'partnerId', 'partnerName', 'status', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'kind', 'customerUid', 'customerName', 'partnerId', 'partnerName',
+          'partnerOwnerUid', 'title', 'dateLabel', 'slotLabel', 'totalInr',
+          'paymentRef', 'status', 'notes', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.kind in ['SERVICE_BOOKING', 'STORE_ORDER'] &&
+        isNonEmptyString(data.customerUid, 128) &&
+        isNonEmptyString(data.customerName, 120) &&
+        isNonEmptyString(data.partnerId, 128) &&
+        isNonEmptyString(data.partnerName, 160) &&
+        isOptionalString(data, 'partnerOwnerUid', 128) &&
+        isOptionalString(data, 'title', 200) &&
+        isOptionalString(data, 'dateLabel', 60) &&
+        isOptionalString(data, 'slotLabel', 60) &&
+        isOptionalNonNegInt(data, 'totalInr') &&
+        isOptionalString(data, 'paymentRef', 120) &&
+        data.status in ['Pending', 'Confirmed', 'In Progress', 'Rescheduled', 'Completed', 'Cancelled', 'Processing', 'Dispatched', 'Delivered'] &&
+        isOptionalString(data, 'notes', 500) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVehicle(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'name', 'make', 'model', 'year', 'type', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'name', 'make', 'model', 'year', 'type', 'registrationNo', 'specs',
+          'odometerKm', 'nextServiceDueDate', 'nextServiceKm', 'insuranceExpiry', 'pucExpiry',
+          'photos', 'mods', 'accessories', 'serviceLogs', 'fuelLogs', 'isUsedVehicle',
+          'showroomName', 'showroomCity', 'showroomPhone', 'showroomAddress', 'purchaseDate',
+          'purchasePriceInr', 'previousOwnersCount', 'previousOwnerName', 'purchaseOdometerKm',
+          'acquisitionNotes', 'updatedAt'
+        ]) &&
+        isNonEmptyString(data.id, 80) &&
+        data.userId == userId &&
+        isNonEmptyString(data.name, 120) &&
+        isNonEmptyString(data.make, 80) &&
+        isNonEmptyString(data.model, 100) &&
+        data.year is int && data.year >= 1950 && data.year <= 2100 &&
+        data.type in ['BIKE', 'BICYCLE'] &&
+        isOptionalString(data, 'registrationNo', 40) &&
+        isOptionalString(data, 'specs', 400) &&
+        isOptionalNonNegInt(data, 'odometerKm') &&
+        isOptionalString(data, 'nextServiceDueDate', 30) &&
+        isOptionalNonNegInt(data, 'nextServiceKm') &&
+        isOptionalString(data, 'insuranceExpiry', 30) &&
+        isOptionalString(data, 'pucExpiry', 30) &&
+        isOptionalList(data, 'photos', 20) &&
+        isOptionalList(data, 'mods', 60) &&
+        isOptionalList(data, 'accessories', 60) &&
+        isOptionalList(data, 'serviceLogs', 100) &&
+        isOptionalList(data, 'fuelLogs', 200) &&
+        isOptionalBool(data, 'isUsedVehicle') &&
+        isOptionalString(data, 'showroomName', 120) &&
+        isOptionalString(data, 'showroomCity', 80) &&
+        isOptionalString(data, 'showroomPhone', 40) &&
+        isOptionalString(data, 'showroomAddress', 300) &&
+        isOptionalString(data, 'purchaseDate', 30) &&
+        isOptionalNonNegInt(data, 'purchasePriceInr') &&
+        isOptionalNonNegInt(data, 'previousOwnersCount') &&
+        isOptionalString(data, 'previousOwnerName', 100) &&
+        isOptionalNonNegInt(data, 'purchaseOdometerKm') &&
+        isOptionalString(data, 'acquisitionNotes', 500) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidGear(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'category', 'name', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'category', 'categoryId', 'categoryLabel', 'name', 'brand', 'size', 'purchaseDate', 'expiryDate',
+          'condition', 'photoUrl', 'specsSummary', 'photos', 'storeName', 'storeWebsite',
+          'isOnlinePurchase', 'updatedAt'
+        ]) &&
+        isNonEmptyString(data.id, 80) &&
+        data.userId == userId &&
+        isNonEmptyString(data.category, 60) &&
+        isOptionalString(data, 'categoryId', 60) &&
+        isOptionalString(data, 'categoryLabel', 60) &&
+        isNonEmptyString(data.name, 140) &&
+        isOptionalString(data, 'brand', 80) &&
+        isOptionalString(data, 'size', 40) &&
+        isOptionalString(data, 'purchaseDate', 30) &&
+        isOptionalString(data, 'expiryDate', 30) &&
+        isOptionalString(data, 'condition', 60) &&
+        isOptionalString(data, 'photoUrl', 500) &&
+        isOptionalString(data, 'specsSummary', 400) &&
+        isOptionalList(data, 'photos', 15) &&
+        isOptionalString(data, 'storeName', 120) &&
+        isOptionalString(data, 'storeWebsite', 250) &&
+        isOptionalBool(data, 'isOnlinePurchase') &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDocument(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'vehicleId', 'type', 'title', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'vehicleId', 'type', 'title', 'referenceNo', 'expiryDate',
+          'attachmentUri', 'notes', 'updatedAt'
+        ]) &&
+        isNonEmptyString(data.id, 80) &&
+        data.userId == userId &&
+        isNonEmptyString(data.vehicleId, 80) &&
+        isNonEmptyString(data.type, 40) &&
+        isNonEmptyString(data.title, 140) &&
+        isOptionalString(data, 'referenceNo', 80) &&
+        isOptionalString(data, 'expiryDate', 40) &&
+        isOptionalString(data, 'attachmentUri', 500) &&
+        isOptionalString(data, 'notes', 500) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBicycleLog(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'vehicleId', 'component', 'odometerKm', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'vehicleId', 'component', 'odometerKm', 'nextDueKm',
+          'frontPsi', 'rearPsi', 'elevationGainM', 'avgCadenceRpm', 'date', 'notes', 'updatedAt'
+        ]) &&
+        isNonEmptyString(data.id, 80) &&
+        data.userId == userId &&
+        isNonEmptyString(data.vehicleId, 80) &&
+        isNonEmptyString(data.component, 40) &&
+        data.odometerKm is int && data.odometerKm >= 0 &&
+        isOptionalNonNegInt(data, 'nextDueKm') &&
+        (!('frontPsi' in data) || (data.frontPsi is int && data.frontPsi >= 0 && data.frontPsi <= 200)) &&
+        (!('rearPsi' in data) || (data.rearPsi is int && data.rearPsi >= 0 && data.rearPsi <= 200)) &&
+        isOptionalNonNegInt(data, 'elevationGainM') &&
+        isOptionalNonNegInt(data, 'avgCadenceRpm') &&
+        isOptionalString(data, 'date', 30) &&
+        isOptionalString(data, 'notes', 500) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPost(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'caption', 'imageUrl', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'groupId', 'caption', 'location', 'imageUrl', 'createdAtLabel',
+          'likesCount', 'isLiked', 'isSaved', 'comments', 'travelogueId',
+          'linkedRoute', 'linkedLabel', 'updatedAt'
+        ]) &&
+        isNonEmptyString(data.id, 80) &&
+        data.userId == userId &&
+        isOptionalString(data, 'groupId', 80) &&
+        isNonEmptyString(data.caption, 2000) &&
+        isOptionalString(data, 'location', 140) &&
+        isNonEmptyString(data.imageUrl, 500) &&
+        isOptionalString(data, 'createdAtLabel', 60) &&
+        isOptionalNonNegInt(data, 'likesCount') &&
+        isOptionalBool(data, 'isLiked') &&
+        isOptionalBool(data, 'isSaved') &&
+        isOptionalList(data, 'comments', 100) &&
+        isOptionalString(data, 'travelogueId', 80) &&
+        isOptionalString(data, 'linkedRoute', 160) &&
+        isOptionalString(data, 'linkedLabel', 160) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTravelogue(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'days', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'rideId', 'title', 'coverImage', 'routeSummary', 'totalKm',
+          'days', 'likesCount', 'isLiked', 'isSaved', 'isDraft', 'createdAtLabel', 'updatedAt'
+        ]) &&
+        isNonEmptyString(data.id, 80) &&
+        data.userId == userId &&
+        isOptionalString(data, 'rideId', 80) &&
+        isNonEmptyString(data.title, 200) &&
+        isOptionalString(data, 'coverImage', 500) &&
+        isOptionalString(data, 'routeSummary', 300) &&
+        isOptionalNonNegInt(data, 'totalKm') &&
+        data.days is list && data.days.size() > 0 && data.days.size() <= 40 &&
+        isOptionalNonNegInt(data, 'likesCount') &&
+        isOptionalBool(data, 'isLiked') &&
+        isOptionalBool(data, 'isSaved') &&
+        isOptionalBool(data, 'isDraft') &&
+        isOptionalString(data, 'createdAtLabel', 60) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRide(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'groupId', 'organiserId', 'title', 'route', 'dateLabel', 'timeLabel',
+          'meetingPoint', 'distanceKm', 'difficulty', 'ridingStyle', 'costEstimateInr',
+          'spotsLeft', 'status', 'durationLabel', 'coverImage', 'albumPhotos',
+          'waypoints', 'checklist', 'myRsvp', 'updatedAt'
+        ]) &&
+        isNonEmptyString(data.id, 80) &&
+        data.userId == userId &&
+        isOptionalString(data, 'groupId', 80) &&
+        isOptionalString(data, 'organiserId', 80) &&
+        isNonEmptyString(data.title, 180) &&
+        isOptionalString(data, 'route', 240) &&
+        isOptionalString(data, 'dateLabel', 60) &&
+        isOptionalString(data, 'timeLabel', 40) &&
+        isOptionalString(data, 'meetingPoint', 160) &&
+        isOptionalNonNegInt(data, 'distanceKm') &&
+        isOptionalString(data, 'difficulty', 40) &&
+        isOptionalString(data, 'ridingStyle', 80) &&
+        isOptionalNonNegInt(data, 'costEstimateInr') &&
+        isOptionalNonNegInt(data, 'spotsLeft') &&
+        isOptionalString(data, 'status', 30) &&
+        isOptionalString(data, 'durationLabel', 40) &&
+        isOptionalString(data, 'coverImage', 500) &&
+        isOptionalList(data, 'albumPhotos', 50) &&
+        isOptionalList(data, 'waypoints', 40) &&
+        isOptionalList(data, 'checklist', 40) &&
+        isOptionalString(data, 'myRsvp', 20) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidReview(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'garageId', 'rating', 'comment', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'garageId', 'rating', 'comment', 'date',
+          'purchasedOrServicedTag', 'photos', 'isVerifiedCustomer', 'subRatings', 'updatedAt'
+        ]) &&
+        isNonEmptyString(data.id, 80) &&
+        data.userId == userId &&
+        isNonEmptyString(data.garageId, 80) &&
+        data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+        isNonEmptyString(data.comment, 1500) &&
+        isOptionalString(data, 'date', 40) &&
+        isOptionalString(data, 'purchasedOrServicedTag', 120) &&
+        isOptionalList(data, 'photos', 10) &&
+        isOptionalBool(data, 'isVerifiedCustomer') &&
+        (!('subRatings' in data) || data.subRatings is map) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChat(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'channelType', 'targetId', 'messages', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'channelType', 'targetId', 'unreadCount', 'messages', 'updatedAt'
+        ]) &&
+        isNonEmptyString(data.id, 100) &&
+        data.userId == userId &&
+        data.channelType in ['dm', 'group', 'ride'] &&
+        isNonEmptyString(data.targetId, 100) &&
+        isOptionalNonNegInt(data, 'unreadCount') &&
+        data.messages is list && data.messages.size() <= 300 &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBooking(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'recordType', 'status', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'recordType', 'garageId', 'garageName', 'city', 'bookingType',
+          'vehicleId', 'vehicleName', 'packageOrModel', 'dateLabel', 'timeSlot',
+          'estimatedInr', 'notes', 'status', 'createdAtLabel', 'items', 'updatedAt'
+        ]) &&
+        isNonEmptyString(data.id, 80) &&
+        data.userId == userId &&
+        data.recordType in ['booking', 'order'] &&
+        isOptionalString(data, 'garageId', 80) &&
+        isOptionalString(data, 'garageName', 140) &&
+        isOptionalString(data, 'city', 80) &&
+        isOptionalString(data, 'bookingType', 40) &&
+        isOptionalString(data, 'vehicleId', 80) &&
+        isOptionalString(data, 'vehicleName', 140) &&
+        isOptionalString(data, 'packageOrModel', 200) &&
+        isOptionalString(data, 'dateLabel', 60) &&
+        isOptionalString(data, 'timeSlot', 40) &&
+        isOptionalNonNegInt(data, 'estimatedInr') &&
+        isOptionalString(data, 'notes', 500) &&
+        isNonEmptyString(data.status, 40) &&
+        isOptionalString(data, 'createdAtLabel', 60) &&
+        isOptionalList(data, 'items', 50) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMedia(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'entityType', 'mimeType', 'dataUrl', 'createdAt']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'entityType', 'entityId', 'mimeType', 'dataUrl',
+          'width', 'height', 'sizeBytes', 'createdAt'
+        ]) &&
+        isNonEmptyString(data.id, 80) &&
+        data.userId == userId &&
+        data.entityType in ['post', 'vehicle', 'gear', 'accessory', 'travelogue', 'profile', 'review', 'album'] &&
+        isOptionalString(data, 'entityId', 80) &&
+        data.mimeType in ['image/jpeg', 'image/webp', 'image/png'] &&
+        data.dataUrl is string && data.dataUrl.size() > 20 && data.dataUrl.size() <= 350000 &&
+        (!('width' in data) || (data.width is int && data.width > 0 && data.width <= 4096)) &&
+        (!('height' in data) || (data.height is int && data.height > 0 && data.height <= 4096)) &&
+        (!('sizeBytes' in data) || (data.sizeBytes is int && data.sizeBytes > 0 && data.sizeBytes <= 300000)) &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    // ===============================================================
+    // Admin RBAC & Shared Community Moderation Collections
+    // ===============================================================
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isSuperAdmin() || isOwner(adminUid));
+      allow list: if isSuperAdmin();
+      allow create, update: if isValidId(adminUid) && isSuperAdmin() && isValidAdminMember(request.resource.data, adminUid);
+      allow delete: if isValidId(adminUid) && isSuperAdmin();
+    }
+
+    match /groups/{groupId} {
+      allow get: if isValidId(groupId) && (
+        (isAuthenticated() && (resource.data.moderationStatus == 'APPROVED' || resource.data.createdBy == request.auth.uid)) ||
+        isAdmin()
+      );
+      allow list: if (isAuthenticated() && (resource.data.moderationStatus == 'APPROVED' || resource.data.createdBy == request.auth.uid)) || isAdmin();
+      allow create: if isValidId(groupId) && isAuthenticated() && isValidSharedGroup(request.resource.data) && request.resource.data.id == groupId && (
+        isAdmin() ||
+        (request.resource.data.createdBy == request.auth.uid &&
+          request.resource.data.moderationStatus == 'PENDING' &&
+          (!('isFeatured' in request.resource.data) || request.resource.data.isFeatured == false))
+      );
+      allow update: if isValidId(groupId) && isAuthenticated() && isValidSharedGroup(request.resource.data) && request.resource.data.id == groupId && (
+        isAdmin() ||
+        (resource.data.createdBy == request.auth.uid &&
+          request.resource.data.createdBy == resource.data.createdBy &&
+          request.resource.data.moderationStatus == resource.data.moderationStatus &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'city', 'privacy', 'coverImage', 'description', 'rules', 'socialLinks', 'memberIds', 'memberCount', 'pendingRequestRiderIds', 'updatedAt'])) ||
+        (resource.data.moderationStatus == 'APPROVED' &&
+          request.resource.data.createdBy == resource.data.createdBy &&
+          request.resource.data.moderationStatus == resource.data.moderationStatus &&
+          request.resource.data.privacy == resource.data.privacy &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'memberCount', 'pendingRequestRiderIds', 'updatedAt']))
+      );
+      allow delete: if isValidId(groupId) && (isAdmin() || (isAuthenticated() && resource.data.createdBy == request.auth.uid));
+    }
+
+    match /rides/{rideId} {
+      allow get: if isValidId(rideId) && (
+        (isAuthenticated() && (resource.data.moderationStatus == 'APPROVED' || resource.data.createdBy == request.auth.uid)) ||
+        isAdmin()
+      );
+      allow list: if (isAuthenticated() && (resource.data.moderationStatus == 'APPROVED' || resource.data.createdBy == request.auth.uid)) || isAdmin();
+      allow create: if isValidId(rideId) && isAuthenticated() && isValidSharedRide(request.resource.data) && request.resource.data.id == rideId && (
+        isAdmin() ||
+        (request.resource.data.createdBy == request.auth.uid && request.resource.data.moderationStatus == 'PENDING')
+      );
+      allow update: if isValidId(rideId) && isAuthenticated() && isValidSharedRide(request.resource.data) && request.resource.data.id == rideId && (
+        isAdmin() ||
+        (resource.data.createdBy == request.auth.uid &&
+          request.resource.data.createdBy == resource.data.createdBy &&
+          request.resource.data.moderationStatus == resource.data.moderationStatus &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'route', 'dateLabel', 'timeLabel', 'meetingPoint', 'distanceKm', 'difficulty', 'ridingStyle', 'costEstimateInr', 'spotsLeft', 'status', 'durationLabel', 'coverImage', 'waypoints', 'participants', 'checklist', 'updatedAt'])) ||
+        (resource.data.moderationStatus == 'APPROVED' &&
+          request.resource.data.createdBy == resource.data.createdBy &&
+          request.resource.data.moderationStatus == resource.data.moderationStatus &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['participants', 'spotsLeft', 'updatedAt']))
+      );
+      allow delete: if isValidId(rideId) && (isAdmin() || (isAuthenticated() && resource.data.createdBy == request.auth.uid));
+    }
+
+    match /events/{eventId} {
+      allow get: if isValidId(eventId) && (
+        (isAuthenticated() && (resource.data.moderationStatus in ['APPROVED', 'PUBLISHED'] || resource.data.createdBy == request.auth.uid)) ||
+        isAdmin()
+      );
+      allow list: if (isAuthenticated() && (resource.data.moderationStatus in ['APPROVED', 'PUBLISHED'] || resource.data.createdBy == request.auth.uid)) || isAdmin();
+      allow create: if isValidId(eventId) && isAuthenticated() && isValidSharedEvent(request.resource.data) && request.resource.data.id == eventId && (
+        isAdmin() ||
+        (request.resource.data.createdBy == request.auth.uid && request.resource.data.moderationStatus == 'PENDING')
+      );
+      allow update: if isValidId(eventId) && isAuthenticated() && isValidSharedEvent(request.resource.data) && request.resource.data.id == eventId && (
+        isAdmin() ||
+        (resource.data.createdBy == request.auth.uid &&
+          request.resource.data.createdBy == resource.data.createdBy &&
+          request.resource.data.moderationStatus == resource.data.moderationStatus &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'type', 'dateLabel', 'timeLabel', 'city', 'venue', 'entryFeeInr', 'capacity', 'description', 'coverImage', 'photos', 'highlights', 'attendeeIds', 'socialLinks', 'updatedAt'])) ||
+        (resource.data.moderationStatus in ['APPROVED', 'PUBLISHED'] &&
+          request.resource.data.createdBy == resource.data.createdBy &&
+          request.resource.data.moderationStatus == resource.data.moderationStatus &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['attendeeIds', 'updatedAt']))
+      );
+      allow delete: if isValidId(eventId) && (isAdmin() || (isAuthenticated() && resource.data.createdBy == request.auth.uid));
+    }
+
+    match /posts/{postId} {
+      allow get: if isValidId(postId) && (
+        (isAuthenticated() && (resource.data.moderationStatus in ['APPROVED', 'PUBLISHED'] || resource.data.userId == request.auth.uid)) ||
+        isAdmin()
+      );
+      allow list: if (isAuthenticated() && (resource.data.moderationStatus in ['APPROVED', 'PUBLISHED'] || resource.data.userId == request.auth.uid)) || isAdmin();
+      allow create: if isValidId(postId) && isAuthenticated() && isValidSharedPost(request.resource.data) && request.resource.data.id == postId && (
+        isAdmin() ||
+        (request.resource.data.userId == request.auth.uid &&
+          request.resource.data.moderationStatus in ['APPROVED', 'PENDING', 'HIDDEN'] &&
+          (!('isPinned' in request.resource.data) || request.resource.data.isPinned == false))
+      );
+      allow update: if isValidId(postId) && isAuthenticated() && isValidSharedPost(request.resource.data) && request.resource.data.id == postId && (
+        isAdmin() ||
+        (resource.data.userId == request.auth.uid &&
+          request.resource.data.userId == resource.data.userId &&
+          request.resource.data.moderationStatus == resource.data.moderationStatus &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['caption', 'location', 'imageUrl', 'likesCount', 'comments', 'updatedAt'])) ||
+        (resource.data.userId == request.auth.uid &&
+          request.resource.data.userId == resource.data.userId &&
+          isAutoApprovedShowcasePostData(resource.data) &&
+          isAutoApprovedShowcasePostData(request.resource.data) &&
+          (
+            (resource.data.moderationStatus in ['PENDING', 'HIDDEN'] && request.resource.data.moderationStatus == 'APPROVED') ||
+            (resource.data.moderationStatus in ['APPROVED', 'PUBLISHED', 'PENDING'] && request.resource.data.moderationStatus == 'HIDDEN')
+          ) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['moderationStatus', 'moderationNote', 'updatedAt'])) ||
+        (resource.data.userId == request.auth.uid &&
+          request.resource.data.userId == resource.data.userId &&
+          resource.data.moderationStatus == 'PENDING' &&
+          request.resource.data.moderationStatus == 'APPROVED' &&
+          isApprovedEventPostData(resource.data) &&
+          isApprovedEventPostData(request.resource.data) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['moderationStatus', 'moderationNote', 'imageUrl', 'updatedAt'])) ||
+        (resource.data.moderationStatus in ['APPROVED', 'PUBLISHED'] &&
+          request.resource.data.userId == resource.data.userId &&
+          request.resource.data.moderationStatus == resource.data.moderationStatus &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount', 'comments', 'updatedAt']))
+      );
+      allow delete: if isValidId(postId) && (isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid));
+    }
+
+    match /travelogues/{travelogueId} {
+      allow get: if isValidId(travelogueId) && (
+        (isAuthenticated() && ((resource.data.moderationStatus == 'APPROVED' && (!('isDraft' in resource.data) || resource.data.isDraft == false)) || resource.data.userId == request.auth.uid)) ||
+        isAdmin()
+      );
+      allow list: if (isAuthenticated() && ((resource.data.moderationStatus == 'APPROVED' && (!('isDraft' in resource.data) || resource.data.isDraft == false)) || resource.data.userId == request.auth.uid)) || isAdmin();
+      allow create: if isValidId(travelogueId) && isAuthenticated() && isValidSharedTravelogue(request.resource.data) && request.resource.data.id == travelogueId && (
+        isAdmin() ||
+        (request.resource.data.userId == request.auth.uid &&
+          request.resource.data.moderationStatus == 'PENDING' &&
+          (!('isFeatured' in request.resource.data) || request.resource.data.isFeatured == false))
+      );
+      allow update: if isValidId(travelogueId) && isAuthenticated() && isValidSharedTravelogue(request.resource.data) && request.resource.data.id == travelogueId && (
+        isAdmin() ||
+        (resource.data.userId == request.auth.uid &&
+          request.resource.data.userId == resource.data.userId &&
+          request.resource.data.moderationStatus == resource.data.moderationStatus &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'coverImage', 'routeSummary', 'totalKm', 'days', 'isDraft', 'updatedAt']))
+      );
+      allow delete: if isValidId(travelogueId) && (isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid));
+    }
+
+    match /listings/{listingId} {
+      allow get: if isValidId(listingId) && (
+        (isAuthenticated() && (resource.data.moderationStatus == 'APPROVED' || resource.data.sellerId == request.auth.uid)) ||
+        isAdmin()
+      );
+      allow list: if (isAuthenticated() && (resource.data.moderationStatus == 'APPROVED' || resource.data.sellerId == request.auth.uid)) || isAdmin();
+      allow create: if isValidId(listingId) && isAuthenticated() && isValidSharedListing(request.resource.data) && request.resource.data.id == listingId && (
+        isAdmin() ||
+        (request.resource.data.sellerId == request.auth.uid && request.resource.data.moderationStatus == 'PENDING')
+      );
+      allow update: if isValidId(listingId) && isAuthenticated() && isValidSharedListing(request.resource.data) && request.resource.data.id == listingId && (
+        isAdmin() ||
+        (resource.data.sellerId == request.auth.uid &&
+          request.resource.data.sellerId == resource.data.sellerId &&
+          request.resource.data.moderationStatus == resource.data.moderationStatus &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'priceInr', 'negotiable', 'city', 'condition', 'description', 'photos', 'status', 'updatedAt']))
+      );
+      allow delete: if isValidId(listingId) && (isAdmin() || (isAuthenticated() && resource.data.sellerId == request.auth.uid));
+    }
+
+    match /partners/{partnerId} {
+      allow get: if isValidId(partnerId) && (
+        (isAuthenticated() && (
+          resource.data.moderationStatus in ['APPROVED', 'PUBLISHED'] ||
+          resource.data.status in ['APPROVED', 'PUBLISHED'] ||
+          resource.data.isPublished == true ||
+          resource.data.createdBy == request.auth.uid ||
+          resource.data.ownerUserId == request.auth.uid
+        )) ||
+        isAdmin()
+      );
+      allow list: if (isAuthenticated() && (
+        resource.data.moderationStatus in ['APPROVED', 'PUBLISHED'] ||
+        resource.data.status in ['APPROVED', 'PUBLISHED'] ||
+        resource.data.isPublished == true ||
+        resource.data.createdBy == request.auth.uid ||
+        resource.data.ownerUserId == request.auth.uid
+      )) || isAdmin();
+      allow create: if isValidId(partnerId) && isAuthenticated() && isValidSharedPartner(request.resource.data) && request.resource.data.id == partnerId && (
+        isAdmin() ||
+        (request.resource.data.createdBy == request.auth.uid &&
+          request.resource.data.moderationStatus == 'PENDING' &&
+          (!('isVerifiedPartner' in request.resource.data) || request.resource.data.isVerifiedPartner == false))
+      );
+      allow update: if isValidId(partnerId) && isAuthenticated() && isValidSharedPartner(request.resource.data) && request.resource.data.id == partnerId && (
+        isAdmin() ||
+        ((resource.data.ownerUserId == request.auth.uid || resource.data.createdBy == request.auth.uid) &&
+          request.resource.data.createdBy == resource.data.createdBy &&
+          request.resource.data.moderationStatus == resource.data.moderationStatus &&
+          (!('isVerifiedPartner' in request.resource.data) || request.resource.data.isVerifiedPartner == resource.data.isVerifiedPartner) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'tagline', 'state', 'city', 'address', 'phone', 'websiteUrl', 'brands', 'services', 'hours', 'isOpenNow', 'isOnlineStore', 'testRidesAvailable', 'financeAvailable', 'photoUrl', 'products', 'showroomUnits', 'serviceMenu', 'socialLinks', 'updatedAt']))
+      );
+      allow delete: if isValidId(partnerId) && isAdmin();
+    }
+
+    match /clubMerch/{merchId} {
+      allow get: if isValidId(merchId) && (
+        (isAuthenticated() && (resource.data.moderationStatus == 'APPROVED' || resource.data.createdBy == request.auth.uid)) ||
+        isAdmin()
+      );
+      allow list: if (isAuthenticated() && (resource.data.moderationStatus == 'APPROVED' || resource.data.createdBy == request.auth.uid)) || isAdmin();
+      allow create: if isValidId(merchId) && isAuthenticated() && isValidSharedClubMerch(request.resource.data) && request.resource.data.id == merchId && (
+        isAdmin() ||
+        (request.resource.data.createdBy == request.auth.uid && request.resource.data.moderationStatus == 'PENDING')
+      );
+      allow update: if isValidId(merchId) && isAdmin() && isValidSharedClubMerch(request.resource.data) && request.resource.data.id == merchId;
+      allow delete: if isValidId(merchId) && isAdmin();
+    }
+
+    match /catalogs/{catalogId} {
+      allow get: if isValidId(catalogId) && ((isAuthenticated() && resource.data.isActive == true) || isAdmin());
+      allow list: if (isAuthenticated() && resource.data.isActive == true) || isAdmin();
+      allow create, update: if isValidId(catalogId) && isAdmin() && isValidMasterCatalog(request.resource.data) && request.resource.data.id == catalogId;
+      allow delete: if isValidId(catalogId) && isAdmin();
+    }
+
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && ((isAuthenticated() && resource.data.reporterId == request.auth.uid) || isAdmin());
+      allow list: if (isAuthenticated() && resource.data.reporterId == request.auth.uid) || isAdmin();
+      allow create: if isValidId(reportId) && isAuthenticated() && isValidModerationReport(request.resource.data) && request.resource.data.id == reportId && (
+        isAdmin() ||
+        (request.resource.data.reporterId == request.auth.uid && request.resource.data.status == 'OPEN')
+      );
+      allow update: if isValidId(reportId) && isAdmin() && isValidModerationReport(request.resource.data) && request.resource.data.id == reportId &&
+        request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && ((isAuthenticated() && resource.data.isActive == true) || isAdmin());
+      allow list: if (isAuthenticated() && resource.data.isActive == true) || isAdmin();
+      allow create, update: if isValidId(announcementId) && isAdmin() && isValidAdminAnnouncement(request.resource.data) && request.resource.data.id == announcementId;
+      allow delete: if isValidId(announcementId) && isAdmin();
+    }
+
+    match /adminAuditLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) && isAdmin() && isValidAdminAuditLog(request.resource.data) &&
+        request.resource.data.id == logId &&
+        request.resource.data.adminUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /apiKeys/{keyId} {
+      allow get: if isValidId(keyId) && (
+        isAdmin() ||
+        (isAuthenticated() && resource.data.enabled == true && resource.data.scope == 'CLIENT_APP')
+      );
+      allow list: if isAdmin() ||
+        (isAuthenticated() && resource.data.enabled == true && resource.data.scope == 'CLIENT_APP');
+      allow create, update: if isValidId(keyId) && isSuperAdmin() && isValidApiKeyConfig(request.resource.data, keyId);
+      allow delete: if isValidId(keyId) && isSuperAdmin();
+    }
+
+    match /apiUsageLogs/{logId} {
+      allow get: if isValidId(logId) && (
+        isAdmin() ||
+        (isAuthenticated() && resource.data.userId == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(logId) && isAuthenticated() &&
+        isValidApiUsageLog(request.resource.data, logId) &&
+        request.resource.data.userId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isValidId(logId) && isSuperAdmin();
+    }
+
+    // ===============================================================
+    // Real-Time Multi-User Social, Live Pack GPS, Chat & Partner Bookings
+    // ===============================================================
+    match /publicProfiles/{userId} {
+      allow get: if isValidId(userId) && isAuthenticated();
+      allow list: if isAuthenticated();
+      allow create, update: if isValidId(userId) && (isOwner(userId) || isAdmin()) && isValidPublicProfile(request.resource.data, userId);
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    match /chatRooms/{roomId} {
+      allow get: if isValidId(roomId) && isAuthenticated() && (
+        isAdmin() ||
+        request.auth.uid in resource.data.participantIds ||
+        resource.data.roomType in ['GROUP', 'RIDE', 'LISTING']
+      );
+      allow list: if isAuthenticated() && (
+        isAdmin() ||
+        request.auth.uid in resource.data.participantIds ||
+        resource.data.roomType in ['GROUP', 'RIDE', 'LISTING']
+      );
+      allow create: if isValidId(roomId) && isAuthenticated() &&
+        isValidSharedChatRoom(request.resource.data) &&
+        request.resource.data.id == roomId &&
+        request.auth.uid in request.resource.data.participantIds;
+      allow update: if isValidId(roomId) && isAuthenticated() &&
+        isValidSharedChatRoom(request.resource.data) &&
+        request.resource.data.id == roomId && (
+          isAdmin() ||
+          (request.resource.data.roomType == resource.data.roomType &&
+            request.resource.data.targetId == resource.data.targetId &&
+            (request.auth.uid in resource.data.participantIds || resource.data.roomType in ['GROUP', 'RIDE', 'LISTING']) &&
+            request.auth.uid in request.resource.data.participantIds)
+        );
+      allow delete: if isValidId(roomId) && isAdmin();
+    }
+
+    match /liveRideLocations/{rideId}/riders/{userId} {
+      allow get, list: if isValidId(rideId) && isAuthenticated();
+      allow create, update: if isValidId(rideId) && isValidId(userId) && isOwner(userId) &&
+        isValidLiveRideLocation(request.resource.data, rideId, userId);
+      allow delete: if isValidId(rideId) && isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    match /partnerBookings/{bookingId} {
+      allow get: if isValidId(bookingId) && isAuthenticated() && (
+        isAdmin() ||
+        resource.data.customerUid == request.auth.uid ||
+        resource.data.partnerOwnerUid == request.auth.uid
+      );
+      allow list: if isAuthenticated() && (
+        isAdmin() ||
+        resource.data.customerUid == request.auth.uid ||
+        resource.data.partnerOwnerUid == request.auth.uid
+      );
+      allow create: if isValidId(bookingId) && isAuthenticated() &&
+        isValidSharedPartnerBooking(request.resource.data) &&
+        request.resource.data.id == bookingId &&
+        request.resource.data.customerUid == request.auth.uid;
+      allow update: if isValidId(bookingId) && isAuthenticated() &&
+        isValidSharedPartnerBooking(request.resource.data) &&
+        request.resource.data.id == bookingId && (
+          isAdmin() ||
+          (request.resource.data.customerUid == resource.data.customerUid &&
+            request.resource.data.partnerId == resource.data.partnerId &&
+            request.resource.data.partnerOwnerUid == resource.data.partnerOwnerUid && (
+              (resource.data.partnerOwnerUid == request.auth.uid &&
+                request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'dateLabel', 'slotLabel', 'notes', 'updatedAt'])) ||
+              (resource.data.customerUid == request.auth.uid &&
+                request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'notes', 'paymentRef', 'updatedAt']))
+            ))
+        );
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    // ===============================================================
+    // Owner-Isolated User Subtree Rules (+ Admin Moderation Access)
+    // ===============================================================
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidUserProfile(request.resource.data, userId) && (
+        isAdmin() ||
+        (isOwner(userId) && !('accountStatus' in request.resource.data) && !('moderationNote' in request.resource.data))
+      );
+      allow update: if isValidUserProfile(request.resource.data, userId) && (
+        isAdmin() ||
+        (isOwner(userId) &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['accountStatus', 'moderationNote']))
+      );
+      allow delete: if isOwner(userId) || isAdmin();
+
+      match /vehicles/{vehicleId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create, update: if (isOwner(userId) || isAdmin()) && isValidVehicle(request.resource.data, userId);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      match /gear/{gearId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create, update: if (isOwner(userId) || isAdmin()) && isValidGear(request.resource.data, userId);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      match /documents/{docId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create, update: if (isOwner(userId) || isAdmin()) && isValidDocument(request.resource.data, userId);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      match /bicycleLogs/{logId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create, update: if (isOwner(userId) || isAdmin()) && isValidBicycleLog(request.resource.data, userId);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      match /posts/{postId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create, update: if (isOwner(userId) || isAdmin()) && isValidPost(request.resource.data, userId);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      match /travelogues/{travelogueId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create, update: if (isOwner(userId) || isAdmin()) && isValidTravelogue(request.resource.data, userId);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      match /rides/{rideId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create, update: if (isOwner(userId) || isAdmin()) && isValidRide(request.resource.data, userId);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      match /reviews/{reviewId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create, update: if (isOwner(userId) || isAdmin()) && isValidReview(request.resource.data, userId);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      match /chats/{chatId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create, update: if (isOwner(userId) || isAdmin()) && isValidChat(request.resource.data, userId);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      match /bookings/{bookingId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create, update: if (isOwner(userId) || isAdmin()) && isValidBooking(request.resource.data, userId);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      match /media/{mediaId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create, update: if (isOwner(userId) || isAdmin()) && isValidMedia(request.resource.data, userId);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+    }
+  }
+}

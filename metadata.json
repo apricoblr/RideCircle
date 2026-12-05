@@ -1,0 +1,6 @@
+{
+  "name": "RideCircle",
+  "description": "Community app for motorcyclists and cyclists in India",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

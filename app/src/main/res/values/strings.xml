@@ -1,0 +1,97 @@
+<resources>
+    <string name="app_name">RideCircle</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_rides">Rides</string>
+    <string name="nav_groups">Groups</string>
+    <string name="nav_store">Store</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Authentication Screen -->
+    <string name="auth_title">RideCircle</string>
+    <string name="auth_tagline">Motorcycle &amp; Bicycle Community</string>
+    <string name="auth_subtitle">Sign in with Google to sync your garage, mods, riding gear, rides, travelogues, chats, and photos across every device.</string>
+    <string name="auth_cta_google">Continue with Google</string>
+    <string name="auth_signing_in">Signing in…</string>
+    <string name="auth_feature_garage">Cloud Garage &amp; Mods Sync</string>
+    <string name="auth_feature_garage_desc">Keep motorcycles, bicycles, service logs &amp; gear backed up forever.</string>
+    <string name="auth_feature_media">Photo Vault Backup</string>
+    <string name="auth_feature_media_desc">Upload &amp; restore ride, garage, gear, and travelogue photos across devices.</string>
+    <string name="auth_feature_community">Real-Time Rides, Chats &amp; Reviews</string>
+    <string name="auth_feature_community_desc">Never lose group chats, DMs, RSVPs, bookings, or store reviews.</string>
+    <string name="auth_cancelled">Sign-in cancelled. Tap Continue with Google when ready.</string>
+
+    <!-- Cloud Sync & Account -->
+    <string name="account_section_title">Account &amp; Cloud Sync</string>
+    <string name="account_signed_in_as">Signed in with Google</string>
+    <string name="account_sync_status_synced">Cloud Synced</string>
+    <string name="account_sync_status_syncing">Syncing to Cloud…</string>
+    <string name="account_sync_status_offline">Sync Pending</string>
+    <string name="account_sync_now">Sync Now</string>
+    <string name="account_sign_out">Sign Out / Switch Account</string>
+    <string name="account_sign_out_confirm_title">Sign out of RideCircle?</string>
+    <string name="account_sign_out_confirm_body">Your garage, gear, rides, posts, chats, and backed-up photos stay safely synced in your Google account.</string>
+    <string name="account_replay_onboarding">Replay Onboarding Flow</string>
+    <string name="account_backed_up_photos">%1$d photos backed up</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_subtitle">Preferences, privacy &amp; safety</string>
+    <string name="settings_appearance_title">Appearance &amp; Theme</string>
+    <string name="settings_appearance_desc">Choose a riding &amp; driving palette across the app</string>
+    <string name="settings_notifications_title">Notifications</string>
+    <string name="settings_notif_rides">Ride Invites &amp; Updates</string>
+    <string name="settings_notif_chat">Group Chat Messages</string>
+    <string name="settings_notif_reminders">Service, Insurance &amp; Helmet Alerts</string>
+    <string name="settings_notif_marketplace">Marketplace Offer Replies</string>
+    <string name="settings_send_test_notif">Send System Reminder Alert</string>
+    <string name="settings_privacy_title">Privacy</string>
+    <string name="settings_hide_live_location">Hide Live Ride Location</string>
+    <string name="settings_private_garage">Public Garage Visibility</string>
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_desc">App interface updates immediately in your chosen language</string>
+    <string name="settings_blocked_title">Blocked Riders (%1$d)</string>
+    <string name="settings_no_blocked">No blocked riders.</string>
+    <string name="settings_unblock">Unblock</string>
+    <string name="settings_app_info_title">App Info &amp; Build Version</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_build_type">Build Type</string>
+    <string name="settings_app_id">Application ID</string>
+
+    <!-- Create Sheet & Actions -->
+    <string name="create_sheet_title">Create in RideCircle</string>
+    <string name="create_ai_planner">AI Route &amp; Ride Planner</string>
+    <string name="create_ai_planner_sub">Generate weekend routes, waypoints &amp; GPX with Gemini</string>
+    <string name="create_new_post">New Post</string>
+    <string name="create_new_post_sub">Share photos and road updates</string>
+    <string name="create_new_ride">New Ride</string>
+    <string name="create_new_ride_sub">Plan a multi-waypoint group run or import GPX</string>
+    <string name="create_new_travelogue">New Travelogue</string>
+    <string name="create_new_travelogue_sub">Write a day-wise journey story</string>
+    <string name="create_new_event">New Event</string>
+    <string name="create_new_event_sub">Host a meet, rally or track day</string>
+    <string name="create_new_listing">New Listing</string>
+    <string name="create_new_listing_sub">Sell a bike, bicycle, gear or spare</string>
+    <string name="create_add_vehicle">Add Vehicle</string>
+    <string name="create_add_vehicle_sub">Save a motorcycle or bicycle to your Profile Garage</string>
+    <string name="create_register_store">Register Store / Showroom / Service</string>
+    <string name="create_register_store_sub">List your shop, showroom, or service bay</string>
+
+    <!-- Common Screens & Media Upload -->
+    <string name="home_subtitle">Rider Feed &amp; Stories</string>
+    <string name="rides_title">Rides</string>
+    <string name="rides_subtitle">Group runs, loops &amp; weekend routes</string>
+    <string name="groups_title">Groups &amp; Clubs</string>
+    <string name="store_title">Stores &amp; Garages</string>
+    <string name="profile_title">My Profile</string>
+    <string name="edit_profile_title">Edit Profile</string>
+    <string name="save_profile_btn">Save Profile</string>
+    <string name="upload_photo_gallery">Upload Photo from Gallery</string>
+    <string name="photo_uploading">Backing up photo to cloud…</string>
+    <string name="photo_backed_up">Photo saved &amp; backed up</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="action_publish">Publish</string>
+    <string name="action_save_draft">Save Draft</string>
+</resources>

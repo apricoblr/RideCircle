@@ -1,0 +1,860 @@
+{
+  "entities": {
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Delegated admin or moderator account managed exclusively by the Super Admin (aprico.blr@gmail.com).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "MODERATOR", "CATALOG_MANAGER"] },
+        "active": { "type": "boolean" },
+        "addedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "active", "addedBy", "updatedAt"]
+    },
+    "SharedGroup": {
+      "title": "SharedGroup",
+      "description": "Shared community riding circle/club moderated by RideCircle Admin App.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "name": { "type": "string" },
+        "type": { "type": "string", "enum": ["BIKE", "BICYCLE", "MIXED"] },
+        "privacy": { "type": "string", "enum": ["PUBLIC", "PRIVATE"] },
+        "city": { "type": "string" },
+        "memberCount": { "type": "integer" },
+        "coverImage": { "type": "string" },
+        "description": { "type": "string" },
+        "rules": { "type": "array", "items": { "type": "string" } },
+        "adminIds": { "type": "array", "items": { "type": "string" } },
+        "roadCaptainIds": { "type": "array", "items": { "type": "string" } },
+        "sweeperIds": { "type": "array", "items": { "type": "string" } },
+        "memberIds": { "type": "array", "items": { "type": "string" } },
+        "pendingRequestRiderIds": { "type": "array", "items": { "type": "string" } },
+        "isFeatured": { "type": "boolean" },
+        "socialLinks": { "type": "object" },
+        "moderationStatus": { "type": "string", "enum": ["APPROVED", "PENDING", "REJECTED", "SUSPENDED"] },
+        "moderationNote": { "type": "string" },
+        "moderatedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "createdBy", "name", "type", "privacy", "city", "moderationStatus", "updatedAt"]
+    },
+    "SharedRide": {
+      "title": "SharedRide",
+      "description": "Shared community group ride with waypoints and admin moderation status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "groupId": { "type": "string" },
+        "organiserId": { "type": "string" },
+        "title": { "type": "string" },
+        "route": { "type": "string" },
+        "dateLabel": { "type": "string" },
+        "timeLabel": { "type": "string" },
+        "meetingPoint": { "type": "string" },
+        "distanceKm": { "type": "integer" },
+        "difficulty": { "type": "string" },
+        "ridingStyle": { "type": "string" },
+        "costEstimateInr": { "type": "integer" },
+        "spotsLeft": { "type": "integer" },
+        "status": { "type": "string" },
+        "durationLabel": { "type": "string" },
+        "coverImage": { "type": "string" },
+        "waypoints": { "type": "array" },
+        "participants": { "type": "array" },
+        "checklist": { "type": "array" },
+        "moderationStatus": { "type": "string", "enum": ["APPROVED", "PENDING", "REJECTED", "SUSPENDED"] },
+        "moderationNote": { "type": "string" },
+        "moderatedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "createdBy", "title", "moderationStatus", "updatedAt"]
+    },
+    "SharedEvent": {
+      "title": "SharedEvent",
+      "description": "Shared community meet, rally, or track day event with moderation status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "organiserId": { "type": "string" },
+        "title": { "type": "string" },
+        "type": { "type": "string" },
+        "dateLabel": { "type": "string" },
+        "timeLabel": { "type": "string" },
+        "city": { "type": "string" },
+        "venue": { "type": "string" },
+        "entryFeeInr": { "type": "integer" },
+        "capacity": { "type": "integer" },
+        "description": { "type": "string" },
+        "coverImage": { "type": "string" },
+        "highlights": { "type": "array", "items": { "type": "string" } },
+        "attendeeIds": { "type": "array", "items": { "type": "string" } },
+        "socialLinks": { "type": "object" },
+        "moderationStatus": { "type": "string", "enum": ["APPROVED", "PENDING", "REJECTED", "SUSPENDED"] },
+        "moderationNote": { "type": "string" },
+        "moderatedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "createdBy", "title", "city", "moderationStatus", "updatedAt"]
+    },
+    "SharedPost": {
+      "title": "SharedPost",
+      "description": "Shared community feed post subject to admin moderation and pinning.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "groupId": { "type": "string" },
+        "caption": { "type": "string" },
+        "location": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "createdAtLabel": { "type": "string" },
+        "likesCount": { "type": "integer" },
+        "comments": { "type": "array" },
+        "travelogueId": { "type": "string" },
+        "linkedRoute": { "type": "string" },
+        "linkedLabel": { "type": "string" },
+        "isPinned": { "type": "boolean" },
+        "moderationStatus": { "type": "string", "enum": ["APPROVED", "PENDING", "REJECTED", "SUSPENDED"] },
+        "moderationNote": { "type": "string" },
+        "moderatedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "caption", "imageUrl", "moderationStatus", "updatedAt"]
+    },
+    "SharedTravelogue": {
+      "title": "SharedTravelogue",
+      "description": "Shared multi-day travelogue story with admin moderation and featuring.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "rideId": { "type": "string" },
+        "title": { "type": "string" },
+        "coverImage": { "type": "string" },
+        "routeSummary": { "type": "string" },
+        "totalKm": { "type": "integer" },
+        "days": { "type": "array" },
+        "likesCount": { "type": "integer" },
+        "isDraft": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "createdAtLabel": { "type": "string" },
+        "moderationStatus": { "type": "string", "enum": ["APPROVED", "PENDING", "REJECTED", "SUSPENDED"] },
+        "moderationNote": { "type": "string" },
+        "moderatedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "title", "days", "moderationStatus", "updatedAt"]
+    },
+    "SharedListing": {
+      "title": "SharedListing",
+      "description": "Shared marketplace buy/sell listing requiring admin approval before publishing.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "sellerId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "priceInr": { "type": "integer" },
+        "negotiable": { "type": "boolean" },
+        "city": { "type": "string" },
+        "condition": { "type": "string" },
+        "description": { "type": "string" },
+        "photos": { "type": "array", "items": { "type": "string" } },
+        "status": { "type": "string", "enum": ["AVAILABLE", "SOLD"] },
+        "moderationStatus": { "type": "string", "enum": ["APPROVED", "PENDING", "REJECTED", "SUSPENDED"] },
+        "moderationNote": { "type": "string" },
+        "moderatedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sellerId", "title", "category", "priceInr", "city", "status", "moderationStatus", "updatedAt"]
+    },
+    "SharedPartner": {
+      "title": "SharedPartner",
+      "description": "Shared partner business (Store, Showroom, Mechanic, or Breakdown Towing) managed and verified by admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "ownerUserId": { "type": "string" },
+        "name": { "type": "string" },
+        "type": { "type": "string" },
+        "roles": { "type": "array", "items": { "type": "string" } },
+        "tagline": { "type": "string" },
+        "state": { "type": "string" },
+        "city": { "type": "string" },
+        "address": { "type": "string" },
+        "phone": { "type": "string" },
+        "websiteUrl": { "type": "string" },
+        "brands": { "type": "array", "items": { "type": "string" } },
+        "services": { "type": "array", "items": { "type": "string" } },
+        "hours": { "type": "string" },
+        "isOpenNow": { "type": "boolean" },
+        "isOnlineStore": { "type": "boolean" },
+        "testRidesAvailable": { "type": "boolean" },
+        "financeAvailable": { "type": "boolean" },
+        "isVerifiedPartner": { "type": "boolean" },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "integer" },
+        "distanceKm": { "type": "number" },
+        "photoUrl": { "type": "string" },
+        "products": { "type": "array" },
+        "showroomUnits": { "type": "array" },
+        "serviceMenu": { "type": "array" },
+        "reviews": { "type": "array" },
+        "socialLinks": { "type": "object" },
+        "moderationStatus": { "type": "string", "enum": ["APPROVED", "PENDING", "REJECTED", "SUSPENDED"] },
+        "moderationNote": { "type": "string" },
+        "moderatedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "createdBy", "name", "type", "city", "moderationStatus", "updatedAt"]
+    },
+    "SharedClubMerch": {
+      "title": "SharedClubMerch",
+      "description": "Shared club merchandise item moderated and managed by admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "groupId": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "availability": { "type": "string" },
+        "priceInr": { "type": "integer" },
+        "sizes": { "type": "array", "items": { "type": "string" } },
+        "stockLeft": { "type": "integer" },
+        "photoUrl": { "type": "string" },
+        "description": { "type": "string" },
+        "eligibilityNote": { "type": "string" },
+        "moderationStatus": { "type": "string", "enum": ["APPROVED", "PENDING", "REJECTED", "SUSPENDED"] },
+        "moderationNote": { "type": "string" },
+        "moderatedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "groupId", "createdBy", "name", "priceInr", "stockLeft", "moderationStatus", "updatedAt"]
+    },
+    "MasterCatalog": {
+      "title": "MasterCatalog",
+      "description": "Admin-managed master catalog for vehicles, riding gear, accessories, and Indian cities.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "catalogType": { "type": "string", "enum": ["VEHICLE", "GEAR", "ACCESSORY", "CITY"] },
+        "title": { "type": "string" },
+        "entries": { "type": "array" },
+        "storePresets": { "type": "array" },
+        "metadata": { "type": "object" },
+        "version": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "updatedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "catalogType", "title", "entries", "isActive", "updatedBy", "updatedAt"]
+    },
+    "ModerationReport": {
+      "title": "ModerationReport",
+      "description": "User-submitted abuse report, spam flag, or partner ownership claim for admin review.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "reporterId": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["USER", "POST", "GROUP", "RIDE", "EVENT", "LISTING", "PARTNER", "REVIEW", "TRAVELOGUE"] },
+        "targetId": { "type": "string" },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "IN_REVIEW", "RESOLVED", "DISMISSED"] },
+        "resolutionNote": { "type": "string" },
+        "resolvedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "reporterId", "targetType", "targetId", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "AdminAnnouncement": {
+      "title": "AdminAnnouncement",
+      "description": "Broadcast announcement or road safety advisory published by RideCircle admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "targetCity": { "type": "string" },
+        "severity": { "type": "string", "enum": ["INFO", "ADVISORY", "ALERT"] },
+        "isActive": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "body", "severity", "isActive", "createdBy", "updatedAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Append-only audit trail recording every admin add, edit, approve, disapprove, suspend, or delete action.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "adminUid": { "type": "string" },
+        "adminEmail": { "type": "string" },
+        "action": { "type": "string", "enum": ["CREATE", "UPDATE", "DELETE", "APPROVE", "DISAPPROVE", "SUSPEND", "BAN_USER", "UNBAN_USER", "RESOLVE_REPORT", "MANAGE_ADMIN"] },
+        "targetCollection": { "type": "string" },
+        "targetId": { "type": "string" },
+        "summary": { "type": "string" },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "adminUid", "adminEmail", "action", "targetCollection", "targetId", "summary", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated rider profile, ICE medical/safety settings, social state, moderation status, and app preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "city": { "type": "string" },
+        "bio": { "type": "string" },
+        "riderStyle": { "type": "string" },
+        "bloodGroup": { "type": "string" },
+        "emergencyContact": { "type": "string" },
+        "allergies": { "type": "string" },
+        "medicalNotes": { "type": "string" },
+        "crashDetectionEnabled": { "type": "boolean" },
+        "iceContacts": { "type": "array" },
+        "hideLiveLocation": { "type": "boolean" },
+        "privateGarage": { "type": "boolean" },
+        "hasCompletedOnboarding": { "type": "boolean" },
+        "language": { "type": "string" },
+        "themePresetId": { "type": "string" },
+        "pushRides": { "type": "boolean" },
+        "pushGroupChat": { "type": "boolean" },
+        "pushReminders": { "type": "boolean" },
+        "pushMarketplace": { "type": "boolean" },
+        "blockedUserIds": { "type": "array", "items": { "type": "string" } },
+        "followedRiderIds": { "type": "array", "items": { "type": "string" } },
+        "joinedGroupIds": { "type": "array", "items": { "type": "string" } },
+        "savedStoreIds": { "type": "array", "items": { "type": "string" } },
+        "savedPostIds": { "type": "array", "items": { "type": "string" } },
+        "savedListingIds": { "type": "array", "items": { "type": "string" } },
+        "likedPostIds": { "type": "array", "items": { "type": "string" } },
+        "socialLinks": { "type": "object" },
+        "showSocialLinks": { "type": "boolean" },
+        "showDemoData": { "type": "boolean" },
+        "accountStatus": { "type": "string", "enum": ["ACTIVE", "WARNED", "SUSPENDED", "BANNED"] },
+        "moderationNote": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "language", "themePresetId", "updatedAt"]
+    },
+    "UserVehicle": {
+      "title": "UserVehicle",
+      "description": "Garage motorcycle or bicycle with odometer, service/fuel logs, mods, accessories, and photos.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "make": { "type": "string" },
+        "model": { "type": "string" },
+        "year": { "type": "integer" },
+        "type": { "type": "string" },
+        "registrationNo": { "type": "string" },
+        "specs": { "type": "string" },
+        "odometerKm": { "type": "integer" },
+        "nextServiceDueDate": { "type": "string" },
+        "nextServiceKm": { "type": "integer" },
+        "insuranceExpiry": { "type": "string" },
+        "pucExpiry": { "type": "string" },
+        "photos": { "type": "array", "items": { "type": "string" } },
+        "mods": { "type": "array", "items": { "type": "string" } },
+        "accessories": { "type": "array" },
+        "serviceLogs": { "type": "array" },
+        "fuelLogs": { "type": "array" },
+        "isUsedVehicle": { "type": "boolean" },
+        "showroomName": { "type": "string" },
+        "showroomCity": { "type": "string" },
+        "showroomPhone": { "type": "string" },
+        "showroomAddress": { "type": "string" },
+        "purchaseDate": { "type": "string" },
+        "purchasePriceInr": { "type": "integer" },
+        "previousOwnersCount": { "type": "integer" },
+        "previousOwnerName": { "type": "string" },
+        "purchaseOdometerKm": { "type": "integer" },
+        "acquisitionNotes": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "name", "make", "model", "year", "type", "updatedAt"]
+    },
+    "UserGear": {
+      "title": "UserGear",
+      "description": "Riding gear item in the rider's vault.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "category": { "type": "string" },
+        "categoryId": { "type": "string" },
+        "categoryLabel": { "type": "string" },
+        "name": { "type": "string" },
+        "brand": { "type": "string" },
+        "size": { "type": "string" },
+        "purchaseDate": { "type": "string" },
+        "expiryDate": { "type": "string" },
+        "condition": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "specsSummary": { "type": "string" },
+        "photos": { "type": "array", "items": { "type": "string" } },
+        "storeName": { "type": "string" },
+        "storeWebsite": { "type": "string" },
+        "isOnlinePurchase": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "category", "name", "updatedAt"]
+    },
+    "UserDocument": {
+      "title": "UserDocument",
+      "description": "Vehicle registration, insurance, PUC, warranty or service bill document.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "vehicleId": { "type": "string" },
+        "type": { "type": "string" },
+        "title": { "type": "string" },
+        "referenceNo": { "type": "string" },
+        "expiryDate": { "type": "string" },
+        "attachmentUri": { "type": "string" },
+        "notes": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "vehicleId", "type", "title", "updatedAt"]
+    },
+    "UserBicycleLog": {
+      "title": "UserBicycleLog",
+      "description": "Bicycle component maintenance log (chain, sealant, pads, fork, drivetrain).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "vehicleId": { "type": "string" },
+        "component": { "type": "string" },
+        "odometerKm": { "type": "integer" },
+        "nextDueKm": { "type": "integer" },
+        "frontPsi": { "type": "integer" },
+        "rearPsi": { "type": "integer" },
+        "elevationGainM": { "type": "integer" },
+        "avgCadenceRpm": { "type": "integer" },
+        "date": { "type": "string" },
+        "notes": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "vehicleId", "component", "odometerKm", "updatedAt"]
+    },
+    "UserPost": {
+      "title": "UserPost",
+      "description": "User-authored feed post with caption, photo URI, comments, and likes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "groupId": { "type": "string" },
+        "caption": { "type": "string" },
+        "location": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "createdAtLabel": { "type": "string" },
+        "likesCount": { "type": "integer" },
+        "isLiked": { "type": "boolean" },
+        "isSaved": { "type": "boolean" },
+        "comments": { "type": "array" },
+        "travelogueId": { "type": "string" },
+        "linkedRoute": { "type": "string" },
+        "linkedLabel": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "caption", "imageUrl", "updatedAt"]
+    },
+    "UserTravelogue": {
+      "title": "UserTravelogue",
+      "description": "User-authored multi-day travelogue story.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "rideId": { "type": "string" },
+        "title": { "type": "string" },
+        "coverImage": { "type": "string" },
+        "routeSummary": { "type": "string" },
+        "totalKm": { "type": "integer" },
+        "days": { "type": "array" },
+        "likesCount": { "type": "integer" },
+        "isLiked": { "type": "boolean" },
+        "isSaved": { "type": "boolean" },
+        "isDraft": { "type": "boolean" },
+        "createdAtLabel": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "title", "days", "updatedAt"]
+    },
+    "UserRide": {
+      "title": "UserRide",
+      "description": "User-created ride or saved RSVP/checklist/album state for a ride.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "groupId": { "type": "string" },
+        "organiserId": { "type": "string" },
+        "title": { "type": "string" },
+        "route": { "type": "string" },
+        "dateLabel": { "type": "string" },
+        "timeLabel": { "type": "string" },
+        "meetingPoint": { "type": "string" },
+        "distanceKm": { "type": "integer" },
+        "difficulty": { "type": "string" },
+        "ridingStyle": { "type": "string" },
+        "costEstimateInr": { "type": "integer" },
+        "spotsLeft": { "type": "integer" },
+        "status": { "type": "string" },
+        "durationLabel": { "type": "string" },
+        "coverImage": { "type": "string" },
+        "albumPhotos": { "type": "array", "items": { "type": "string" } },
+        "waypoints": { "type": "array" },
+        "checklist": { "type": "array" },
+        "myRsvp": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "title", "updatedAt"]
+    },
+    "UserReview": {
+      "title": "UserReview",
+      "description": "User review for a store, garage, or showroom.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "garageId": { "type": "string" },
+        "rating": { "type": "integer" },
+        "comment": { "type": "string" },
+        "date": { "type": "string" },
+        "purchasedOrServicedTag": { "type": "string" },
+        "photos": { "type": "array", "items": { "type": "string" } },
+        "isVerifiedCustomer": { "type": "boolean" },
+        "subRatings": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "garageId", "rating", "comment", "updatedAt"]
+    },
+    "UserChat": {
+      "title": "UserChat",
+      "description": "Persisted chat thread for direct messages, ride chats, or group chats.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "channelType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "unreadCount": { "type": "integer" },
+        "messages": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "channelType", "targetId", "messages", "updatedAt"]
+    },
+    "UserBooking": {
+      "title": "UserBooking",
+      "description": "Persisted service/test-ride booking or store order.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "recordType": { "type": "string" },
+        "garageId": { "type": "string" },
+        "garageName": { "type": "string" },
+        "city": { "type": "string" },
+        "bookingType": { "type": "string" },
+        "vehicleId": { "type": "string" },
+        "vehicleName": { "type": "string" },
+        "packageOrModel": { "type": "string" },
+        "dateLabel": { "type": "string" },
+        "timeSlot": { "type": "string" },
+        "estimatedInr": { "type": "integer" },
+        "notes": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAtLabel": { "type": "string" },
+        "items": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "recordType", "status", "updatedAt"]
+    },
+    "UserMedia": {
+      "title": "UserMedia",
+      "description": "Compressed user-uploaded photo backup for cross-device persistence.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "entityType": { "type": "string" },
+        "entityId": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "dataUrl": { "type": "string" },
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "sizeBytes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "entityType", "mimeType", "dataUrl", "createdAt"]
+    },
+    "PublicRiderProfile": {
+      "title": "PublicRiderProfile",
+      "description": "Publicly discoverable rider profile card for multi-user social following and directory search.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "city": { "type": "string" },
+        "avatarInitials": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "bio": { "type": "string" },
+        "vehicleSummary": { "type": "string" },
+        "riderStyle": { "type": "string" },
+        "socialLinks": { "type": "object" },
+        "showSocialLinks": { "type": "boolean" },
+        "totalKm": { "type": "integer" },
+        "ridesCount": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "city", "updatedAt"]
+    },
+    "SharedChatRoom": {
+      "title": "SharedChatRoom",
+      "description": "Real-time multi-user chat room for DMs, club chats, ride chats, and marketplace offer threads.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "roomType": { "type": "string", "enum": ["DM", "GROUP", "RIDE", "LISTING"] },
+        "title": { "type": "string" },
+        "targetId": { "type": "string" },
+        "participantIds": { "type": "array", "items": { "type": "string" } },
+        "messages": { "type": "array" },
+        "lastMessageText": { "type": "string" },
+        "lastSenderId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "roomType", "targetId", "participantIds", "messages", "updatedAt"]
+    },
+    "LiveRideLocation": {
+      "title": "LiveRideLocation",
+      "description": "Live GPS pack position broadcast by a rider participating in an active group ride.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "rideId": { "type": "string" },
+        "riderName": { "type": "string" },
+        "avatarInitials": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "speedKmh": { "type": "integer" },
+        "status": { "type": "string", "enum": ["RIDING", "STOPPED", "FALLING_BEHIND", "SOS"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "rideId", "riderName", "latitude", "longitude", "updatedAt"]
+    },
+    "SharedPartnerBooking": {
+      "title": "SharedPartnerBooking",
+      "description": "Shared service booking or store order linking a rider customer and a partner business owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "kind": { "type": "string", "enum": ["SERVICE_BOOKING", "STORE_ORDER"] },
+        "customerUid": { "type": "string" },
+        "customerName": { "type": "string" },
+        "partnerId": { "type": "string" },
+        "partnerName": { "type": "string" },
+        "partnerOwnerUid": { "type": "string" },
+        "title": { "type": "string" },
+        "dateLabel": { "type": "string" },
+        "slotLabel": { "type": "string" },
+        "totalInr": { "type": "integer" },
+        "paymentRef": { "type": "string" },
+        "status": { "type": "string" },
+        "notes": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "kind", "customerUid", "customerName", "partnerId", "partnerName", "status", "updatedAt"]
+    },
+    "ApiKeyConfig": {
+      "title": "ApiKeyConfig",
+      "description": "Centrally managed third-party API key configuration controlled by Super Admin in RideCircle Admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "serviceName": { "type": "string" },
+        "provider": { "type": "string", "enum": ["GOOGLE_PLACES", "GOOGLE_MAPS", "GEMINI_AI_LOGIC", "WEATHER", "MAPS_ROUTING", "CUSTOM"] },
+        "scope": { "type": "string", "enum": ["CLIENT_APP", "ADMIN_ONLY"] },
+        "apiKey": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "dailyQuotaLimit": { "type": "integer" },
+        "monthlyQuotaLimit": { "type": "integer" },
+        "notes": { "type": "string" },
+        "updatedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "serviceName", "provider", "scope", "enabled", "updatedBy", "updatedAt"]
+    },
+    "ApiUsageLog": {
+      "title": "ApiUsageLog",
+      "description": "Append-only telemetry log recording API key usage, latency, status, and estimated cost across RideCircle apps.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "keyId": { "type": "string" },
+        "provider": { "type": "string", "enum": ["GOOGLE_PLACES", "OPENSTREETMAP", "GOOGLE_MAPS", "GEMINI_AI_LOGIC", "WEATHER", "MAPS_ROUTING", "CUSTOM"] },
+        "endpoint": { "type": "string" },
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "monthKey": { "type": "string" },
+        "status": { "type": "string", "enum": ["SUCCESS", "ERROR", "FALLBACK", "QUOTA_BLOCKED"] },
+        "httpStatus": { "type": "integer" },
+        "latencyMs": { "type": "integer" },
+        "estimatedCostMicros": { "type": "integer" },
+        "appVersion": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "keyId", "provider", "endpoint", "userId", "dateKey", "monthKey", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Admin and moderator role allowlist managed by Super Admin (aprico.blr@gmail.com)."
+    },
+    "/groups/{groupId}": {
+      "schema": { "$ref": "#/entities/SharedGroup" },
+      "description": "Shared community riding circles/clubs with moderation lifecycle."
+    },
+    "/rides/{rideId}": {
+      "schema": { "$ref": "#/entities/SharedRide" },
+      "description": "Shared community rides and waypoints with moderation lifecycle."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/SharedEvent" },
+      "description": "Shared community events, rallies, and track days."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/SharedPost" },
+      "description": "Shared community feed posts subject to admin moderation."
+    },
+    "/travelogues/{travelogueId}": {
+      "schema": { "$ref": "#/entities/SharedTravelogue" },
+      "description": "Shared multi-day travelogue stories."
+    },
+    "/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/SharedListing" },
+      "description": "Shared marketplace buy/sell listings requiring approval."
+    },
+    "/partners/{partnerId}": {
+      "schema": { "$ref": "#/entities/SharedPartner" },
+      "description": "Shared partner stores, showrooms, service centres, and towing services."
+    },
+    "/clubMerch/{merchId}": {
+      "schema": { "$ref": "#/entities/SharedClubMerch" },
+      "description": "Shared club merchandise catalog."
+    },
+    "/catalogs/{catalogId}": {
+      "schema": { "$ref": "#/entities/MasterCatalog" },
+      "description": "Admin-managed master catalogs (vehicles, gear, accessories, cities)."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ModerationReport" },
+      "description": "Rider-submitted abuse reports and partner claim requests for admin review."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/AdminAnnouncement" },
+      "description": "Broadcast announcements and road safety advisories published by admins."
+    },
+    "/adminAuditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLog" },
+      "description": "Immutable append-only audit log of all administrative actions."
+    },
+    "/apiKeys/{keyId}": {
+      "schema": { "$ref": "#/entities/ApiKeyConfig" },
+      "description": "Central API key vault managed by Super Admin; active CLIENT_APP keys sync to authenticated rider apps."
+    },
+    "/apiUsageLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ApiUsageLog" },
+      "description": "Append-only API usage telemetry events for quota enforcement and Admin analytics."
+    },
+    "/publicProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicRiderProfile" },
+      "description": "Publicly discoverable rider profile cards for multi-user discovery and follow graph."
+    },
+    "/chatRooms/{roomId}": {
+      "schema": { "$ref": "#/entities/SharedChatRoom" },
+      "description": "Real-time multi-user chat rooms (DM, Group, Ride, Marketplace)."
+    },
+    "/liveRideLocations/{rideId}/riders/{userId}": {
+      "schema": { "$ref": "#/entities/LiveRideLocation" },
+      "description": "Live GPS pack coordinates for active group rides."
+    },
+    "/partnerBookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/SharedPartnerBooking" },
+      "description": "Shared service bookings and partner store orders visible to both customer and partner owner."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated rider profile, ICE safety data, account status, and app settings."
+    },
+    "/users/{userId}/vehicles/{vehicleId}": {
+      "schema": { "$ref": "#/entities/UserVehicle" },
+      "description": "Owner-isolated vehicles, accessories, mods, service logs, and fuel logs."
+    },
+    "/users/{userId}/gear/{gearId}": {
+      "schema": { "$ref": "#/entities/UserGear" },
+      "description": "Owner-isolated riding gear items."
+    },
+    "/users/{userId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/UserDocument" },
+      "description": "Owner-isolated digital vehicle documents."
+    },
+    "/users/{userId}/bicycleLogs/{logId}": {
+      "schema": { "$ref": "#/entities/UserBicycleLog" },
+      "description": "Owner-isolated bicycle maintenance care logs."
+    },
+    "/users/{userId}/posts/{postId}": {
+      "schema": { "$ref": "#/entities/UserPost" },
+      "description": "Owner-isolated posts and comment threads."
+    },
+    "/users/{userId}/travelogues/{travelogueId}": {
+      "schema": { "$ref": "#/entities/UserTravelogue" },
+      "description": "Owner-isolated multi-day travelogue stories."
+    },
+    "/users/{userId}/rides/{rideId}": {
+      "schema": { "$ref": "#/entities/UserRide" },
+      "description": "Owner-isolated rides, RSVPs, checklists, and albums."
+    },
+    "/users/{userId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/UserReview" },
+      "description": "Owner-isolated garage and store reviews."
+    },
+    "/users/{userId}/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/UserChat" },
+      "description": "Owner-isolated DM, group chat, and ride chat threads."
+    },
+    "/users/{userId}/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/UserBooking" },
+      "description": "Owner-isolated service bookings and store orders."
+    },
+    "/users/{userId}/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/UserMedia" },
+      "description": "Owner-isolated compressed photo backups for posts, garage, gear, accessories, and travelogues."
+    }
+  }
+}

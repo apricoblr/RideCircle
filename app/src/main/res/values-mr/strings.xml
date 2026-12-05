@@ -1,0 +1,97 @@
+<resources>
+    <string name="app_name">RideCircle</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">मुख्यपृष्ठ</string>
+    <string name="nav_rides">राइड्स</string>
+    <string name="nav_groups">ग्रुप्स</string>
+    <string name="nav_store">स्टोअर</string>
+    <string name="nav_profile">प्रोफाइल</string>
+
+    <!-- Authentication Screen -->
+    <string name="auth_title">RideCircle</string>
+    <string name="auth_tagline">मोटरसायकल आणि सायकल समुदाय</string>
+    <string name="auth_subtitle">तुमचे गॅरेज, मॉड्स, रायडिंग गियर, राइड्स, प्रवासवर्णने, चॅट्स आणि फोटो सर्व डिव्हाइसेसवर सिंक करण्यासाठी Google ने साइन इन करा.</string>
+    <string name="auth_cta_google">Google सह पुढे जा</string>
+    <string name="auth_signing_in">साइन इन होत आहे…</string>
+    <string name="auth_feature_garage">क्लाउड गॅरेज आणि मॉड्स सिंक</string>
+    <string name="auth_feature_garage_desc">बाईक्स, सायकली, सर्व्हिस लॉग आणि गियर कायम सुरक्षित ठेवा.</string>
+    <string name="auth_feature_media">फोटो वॉल्ट बॅकअप</string>
+    <string name="auth_feature_media_desc">राइड, गॅरेज, गियर आणि प्रवासवर्णन फोटो अपलोड आणि रिस्टोअर करा.</string>
+    <string name="auth_feature_community">रिअल-टाइम राइड्स, चॅट्स आणि रिव्ह्यूज</string>
+    <string name="auth_feature_community_desc">ग्रुप चॅट्स, डीएम, RSVP, बुकिंग आणि स्टोअर रिव्ह्यूज कधीही हरवू नका.</string>
+    <string name="auth_cancelled">साइन-इन रद्द केले. तयार झाल्यावर पुन्हा प्रयत्न करा.</string>
+
+    <!-- Cloud Sync & Account -->
+    <string name="account_section_title">खाते आणि क्लाउड सिंक</string>
+    <string name="account_signed_in_as">Google ने साइन इन केले</string>
+    <string name="account_sync_status_synced">क्लाउड सिंक झाले</string>
+    <string name="account_sync_status_syncing">क्लाउडवर सिंक होत आहे…</string>
+    <string name="account_sync_status_offline">सिंक प्रलंबित</string>
+    <string name="account_sync_now">आता सिंक करा</string>
+    <string name="account_sign_out">साइन आउट / खाते बदला</string>
+    <string name="account_sign_out_confirm_title">RideCircle मधून साइन आउट करायचे?</string>
+    <string name="account_sign_out_confirm_body">तुमचे गॅरेज, गियर, राइड्स, पोस्ट्स, चॅट्स आणि फोटो तुमच्या Google खात्यात सुरक्षित राहतील.</string>
+    <string name="account_replay_onboarding">ऑनबोर्डिंग पुन्हा पहा</string>
+    <string name="account_backed_up_photos">%1$d फोटो बॅकअप सुरक्षित</string>
+
+    <!-- Settings -->
+    <string name="settings_title">सेटिंग्ज</string>
+    <string name="settings_subtitle">प्राधान्ये, गोपनीयता आणि सुरक्षा</string>
+    <string name="settings_appearance_title">थीम आणि स्वरूप</string>
+    <string name="settings_appearance_desc">अॅपसाठी तुमचा आवडता रायडिंग रंग निवडा</string>
+    <string name="settings_notifications_title">सूचना</string>
+    <string name="settings_notif_rides">राइड निमंत्रणे आणि अपडेट्स</string>
+    <string name="settings_notif_chat">ग्रुप चॅट संदेश</string>
+    <string name="settings_notif_reminders">सर्व्हिस, विमा आणि हेल्मेट अलर्ट</string>
+    <string name="settings_notif_marketplace">मार्केटप्लेस ऑफर उत्तरे</string>
+    <string name="settings_send_test_notif">सिस्टम रिमाइंडर पाठवा</string>
+    <string name="settings_privacy_title">गोपनीयता</string>
+    <string name="settings_hide_live_location">लाइव्ह राइड लोकेशन लपवा</string>
+    <string name="settings_private_garage">सार्वजनिक गॅरेज दृश्यता</string>
+    <string name="settings_language_title">भाषा</string>
+    <string name="settings_language_desc">निवडलेल्या भाषेत अॅप लगेच बदलते</string>
+    <string name="settings_blocked_title">ब्लॉक केलेले रायडर्स (%1$d)</string>
+    <string name="settings_no_blocked">कोणताही रायडर ब्लॉक नाही.</string>
+    <string name="settings_unblock">अनब्लॉक</string>
+    <string name="settings_app_info_title">अॅप माहिती आणि बिल्ड आवृत्ती</string>
+    <string name="settings_version">आवृत्ती</string>
+    <string name="settings_build_type">बिल्ड प्रकार</string>
+    <string name="settings_app_id">अॅप्लिकेशन आयडी</string>
+
+    <!-- Create Sheet & Actions -->
+    <string name="create_sheet_title">RideCircle मध्ये तयार करा</string>
+    <string name="create_ai_planner">AI मार्ग आणि राइड प्लॅनर</string>
+    <string name="create_ai_planner_sub">Gemini ने वीकेंड मार्ग आणि GPX तयार करा</string>
+    <string name="create_new_post">नवीन पोस्ट</string>
+    <string name="create_new_post_sub">फोटो आणि रस्त्याचे अपडेट्स शेअर करा</string>
+    <string name="create_new_ride">नवीन राइड</string>
+    <string name="create_new_ride_sub">ग्रुप राइड प्लॅन करा किंवा GPX इम्पोर्ट करा</string>
+    <string name="create_new_travelogue">नवीन प्रवासवर्णन</string>
+    <string name="create_new_travelogue_sub">दिवसनिहाय प्रवास कथा लिहा</string>
+    <string name="create_new_event">नवीन इव्हेंट</string>
+    <string name="create_new_event_sub">मीट, रॅली किंवा ट्रॅक डे आयोजित करा</string>
+    <string name="create_new_listing">नवीन लिस्टिंग</string>
+    <string name="create_new_listing_sub">बाईक, सायकल, गियर किंवा स्पेअर्स विका</string>
+    <string name="create_add_vehicle">वाहन जोडा</string>
+    <string name="create_add_vehicle_sub">तुमच्या गॅरेजमध्ये बाईक किंवा सायकल जोडा</string>
+    <string name="create_register_store">स्टोअर / शोरूम / सर्व्हिस नोंदणी</string>
+    <string name="create_register_store_sub">तुमचे दुकान किंवा वर्कशॉप नोंदवा</string>
+
+    <!-- Common Screens & Media Upload -->
+    <string name="home_subtitle">रायडर फीड आणि कथा</string>
+    <string name="rides_title">राइड्स</string>
+    <string name="rides_subtitle">ग्रुप राइड्स आणि वीकेंड मार्ग</string>
+    <string name="groups_title">ग्रुप्स आणि क्लब्स</string>
+    <string name="store_title">स्टोअर्स आणि गॅरेजेस</string>
+    <string name="profile_title">माझे प्रोफाइल</string>
+    <string name="edit_profile_title">प्रोफाइल संपादित करा</string>
+    <string name="save_profile_btn">प्रोफाइल जतन करा</string>
+    <string name="upload_photo_gallery">गॅलरीतून फोटो अपलोड करा</string>
+    <string name="photo_uploading">फोटो क्लाउडवर बॅकअप होत आहे…</string>
+    <string name="photo_backed_up">फोटो जतन आणि बॅकअप झाला</string>
+    <string name="action_cancel">रद्द करा</string>
+    <string name="action_sign_out">साइन आउट</string>
+    <string name="action_publish">प्रकाशित करा</string>
+    <string name="action_save_draft">ड्राफ्ट जतन करा</string>
+</resources>
